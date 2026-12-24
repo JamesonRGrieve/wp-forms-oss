@@ -29,6 +29,11 @@ final readonly class Markup
         return array_any($this->form->fields, static fn(Field $field): bool => $field->conditions->rules !== [] || $field->formula !== '' || $field->type === FieldType::Total);
     }
 
+    public function hasRows(): bool
+    {
+        return array_any($this->form->fields, static fn(Field $field): bool => $field->type === FieldType::Rows);
+    }
+
     public function hasSteps(): bool
     {
         return array_any($this->form->fields, static fn(Field $field): bool => $field->type === FieldType::Page);
@@ -76,7 +81,7 @@ final readonly class Markup
             FieldType::Section, FieldType::Page => $field->label === '' ? '' : '<h3>' . esc_html($field->label) . '</h3>',
             FieldType::Html => wp_kses_post($field->label),
             FieldType::Total => $this->result($field, 'total'),
-            FieldType::Rows => '',
+            FieldType::Rows => $this->group($field, $this->rows($field)),
             FieldType::Upload => $this->single($field, $this->files($field)),
             FieldType::Hidden => $this->input($field, 'hidden', 0),
             FieldType::Radio, FieldType::Checkboxes, FieldType::Consent => $this->group($field, $this->boxes($field)),
@@ -151,6 +156,21 @@ final readonly class Markup
         ), $choices, array_keys($choices));
 
         return implode('', $boxes);
+    }
+
+    /** Three rows, or those that were filled in and one more. The script adds others. */
+    private function rows(Field $field): string
+    {
+        $columns = $field->columns === [] ? [$field->label] : $field->columns;
+        $rows = array_pad(array_chunk($this->answers[$field->id] ?? [], count($columns)), 3, []);
+        $body = '';
+        foreach (end($rows) === [] ? $rows : [...$rows, []] as $row) {
+            $cells = array_map(fn(string $column, int $at): string => sprintf('<td><input type="text" name="%s" value="%s" aria-label="%s"></td>', $this->sent($field), esc_textarea($row[$at] ?? ''), esc_attr($column)), $columns, array_keys($columns));
+            $body .= '<tr>' . implode('', $cells) . '</tr>';
+        }
+        $heads = array_map(static fn(string $column): string => '<th scope="col">' . esc_html($column) . '</th>', $columns);
+
+        return sprintf('<table data-formbuilder-rows="%s"><thead><tr>%s</tr></thead><tbody>%s</tbody></table>', esc_attr__('Add a row', 'wp-forms'), implode('', $heads), $body);
     }
 
     private function files(Field $field): string

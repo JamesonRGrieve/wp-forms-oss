@@ -120,6 +120,9 @@ final class Sending
         if ($markup->follows()) {
             self::script('formbuilder', 'forms.js');
         }
+        if ($markup->hasRows()) {
+            self::script('formbuilder-rows', 'rows.js');
+        }
         if ($markup->hasSteps()) {
             self::script('formbuilder-steps', 'steps.js');
         }

@@ -31,7 +31,7 @@ final class Words
             FieldType::Checkboxes => __('Any of several', 'wp-forms'),
             FieldType::Consent => __('Consent', 'wp-forms'),
             FieldType::Upload => __('File', 'wp-forms'),
-            FieldType::Rows => __('Rows', 'wp-forms'),
+            FieldType::Rows => __('Table with rows', 'wp-forms'),
             FieldType::Hidden => __('Hidden', 'wp-forms'),
             FieldType::Product => __('Product', 'wp-forms'),
             FieldType::Quantity => __('Quantity of a product', 'wp-forms'),

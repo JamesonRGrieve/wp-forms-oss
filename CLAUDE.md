@@ -13,7 +13,7 @@ a working name (operator question #750): no public repo before it is settled. PH
 - `Order` works out what the answers cost. A price it can't work out is null: nothing may be charged then.
 - `Entry` is what one visitor sent, with the labels of that moment. `src/Wp/Entries` keeps them in a table of their own.
 - `src/Wp/Sending` takes in what was sent and shows the form (`[formbuilder id=…]`); `Markup` prints it and works without
-  any script. Uploads, rows and totals aren't printed yet.
+  any script.
 - `Email` is part of a form, `src/Wp/Emails` sends it after the entry is stored. Answers never go to an address a visitor
   typed unless the form says so. `src/Wp/EntriesPage` is the screen where the owner reads the entries.
 - `src/Wp/EditorPage` is where the owner makes forms; `Draft` puts what it sent into the stored form and keeps whatever

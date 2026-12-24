@@ -37,6 +37,13 @@ final class EntryTest extends TestCase
         self::assertSame([['Green', 'Red & blue'], ['✓']], array_column($entry->answers, 'answers'));
     }
 
+    public function testATableIsKeptRowByRow(): void
+    {
+        $entry = self::entry([['id' => 1, 'type' => 'rows', 'columns' => ['Name', 'Age']]], [1 => ['Ann', ' 4', '', '', 'Bob', '']]);
+
+        self::assertSame(['Ann / 4', 'Bob / '], $entry->answers[1]['answers']);
+    }
+
     public function testAnOrderHasATotal(): void
     {
         $entry = self::entry([['id' => 1, 'type' => 'product', 'price' => 1500]], []);

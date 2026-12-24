@@ -88,6 +88,7 @@ final class MarkupTest extends WordPressTestCase
             'product' => 0,
             'extensions' => [],
             'files' => 1,
+            'columns' => [],
         ], Stored::list($sent['fields'])[1]);
         self::assertStringNotContainsString('data-formbuilder=', self::html([['id' => 1, 'type' => 'text']], []));
     }
@@ -95,6 +96,17 @@ final class MarkupTest extends WordPressTestCase
     public function testAValueComesBackAsItIsStored(): void
     {
         self::assertStringContainsString('value="a &amp;amp; b"', self::html([['id' => 1, 'type' => 'radio', 'choices' => [['text' => 'a &amp; b']]]], []));
+    }
+
+    public function testATable(): void
+    {
+        $field = [['id' => 1, 'type' => 'rows', 'label' => 'Children', 'columns' => ['Name', 'Age']]];
+        $html = self::html($field, [1 => ['Ann', '4', '', '', 'Bob', '6']]);
+
+        self::assertStringContainsString('<th scope="col">Name</th><th scope="col">Age</th>', $html);
+        self::assertStringContainsString('<td><input type="text" name="formbuilder[1][]" value="6" aria-label="Age"></td>', $html);
+        self::assertSame([5, 4], [substr_count($html, '<tr>'), substr_count(self::html($field, []), '<tr>')]);
+        self::assertStringContainsString('aria-label="Notes"', self::html([['id' => 1, 'type' => 'rows', 'label' => 'Notes']], []));
     }
 
     public function testSteps(): void
@@ -128,7 +140,7 @@ final class MarkupTest extends WordPressTestCase
     public function testEveryQuestionHasALabelOrALegend(): void
     {
         foreach (FieldType::cases() as $type) {
-            if ($type->asks() && !in_array($type, [FieldType::Hidden, FieldType::Rows, FieldType::Product], true)) {
+            if ($type->asks() && !in_array($type, [FieldType::Hidden, FieldType::Product], true)) {
                 self::assertMatchesRegularExpression('/<(?:label for="formbuilder-9-1-0"|legend)>Who/', self::html([['id' => 1, 'type' => $type->value, 'label' => 'Who']], []), $type->name);
             }
         }

@@ -48,6 +48,13 @@ final class DraftTest extends TestCase
         self::assertEquals([['id' => 1, 'type' => 'upload', 'files' => 1, 'extensions' => ['pdf', 'docx']]], $form['fields']);
     }
 
+    public function testColumns(): void
+    {
+        $form = self::draft()->of(['fields' => [['id' => 1, 'type' => 'rows']]], ['fields' => [1 => ['columns' => " Name \r\n\r\nAge\n"]]]);
+
+        self::assertEquals([['id' => 1, 'type' => 'rows', 'columns' => ['Name', 'Age']]], $form['fields']);
+    }
+
     public function testMovesDeletesAndAdds(): void
     {
         $draft = self::draft();

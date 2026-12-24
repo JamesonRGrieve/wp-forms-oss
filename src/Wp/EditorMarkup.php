@@ -32,10 +32,7 @@ final readonly class EditorMarkup
         }
         $types = [];
         foreach (FieldType::cases() as $type) {
-            // They aren't printed on a page yet.
-            if (!in_array($type, [FieldType::Rows], true)) {
-                $types[$type->value] = Words::type($type);
-            }
+            $types[$type->value] = Words::type($type);
         }
         $html .= '<p>' . self::choose('[add]', __('Add a field', 'wp-forms'), ['' => '—'] + $types, '') . '</p><h2>' . esc_html__('Emails', 'wp-forms') . '</h2>';
         foreach ($this->form->emails as $at => $email) {
@@ -61,6 +58,7 @@ final readonly class EditorMarkup
             $chooses || $field->type === FieldType::Quantity ? self::choose("{$name}[product]", __('Belongs to the product', 'wp-forms'), [0 => '—'] + $this->names(static fn(Field $other): bool => $other->type === FieldType::Product), $field->product) : '',
             $field->type === FieldType::Upload ? self::line("{$name}[extensions]", __('Kinds of files, such as pdf, docx (empty for pictures and PDF)', 'wp-forms'), implode(', ', $field->extensions)) : '',
             $field->type === FieldType::Upload ? self::line("{$name}[files]", __('How many files at most', 'wp-forms'), (string) $field->files) : '',
+            $field->type === FieldType::Rows ? self::area("{$name}[columns]", __('Columns, one on each line', 'wp-forms'), implode("\n", $field->columns)) : '',
             self::line("{$name}[place]", __('Place in the form', 'wp-forms'), (string) $place),
             $this->conditions($name, $field->conditions, $field->id),
             self::box("{$name}[delete]", __('Delete this field', 'wp-forms'), false),

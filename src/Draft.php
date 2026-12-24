@@ -83,6 +83,7 @@ final readonly class Draft
             'product' => isset($change['product']) ? Stored::number($change['product']) : null,
             'files' => isset($change['files']) ? max(1, Stored::number($change['files'])) : null,
             'extensions' => isset($change['extensions']) ? preg_split('/[^a-z0-9]+/', strtolower(Stored::text($change['extensions'])), flags: PREG_SPLIT_NO_EMPTY) : null,
+            'columns' => isset($change['columns']) ? preg_split('/\s*\n\s*/', trim(Stored::text($change['columns'])), flags: PREG_SPLIT_NO_EMPTY) : null,
             'price' => $units === null ? null : max(0, $units),
             'choices' => isset($change['choices']) ? $this->choices(Stored::text($change['choices'])) : null,
             'conditions' => self::conditions($change),
