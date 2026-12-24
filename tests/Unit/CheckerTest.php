@@ -53,6 +53,19 @@ final class CheckerTest extends TestCase
         self::assertSame($expected === null ? [] : [1 => $expected], self::problems([$field], [1 => $answers]));
     }
 
+    public function testProducts(): void
+    {
+        $fields = [
+            ['id' => 1, 'type' => 'product', 'choices' => [['text' => 'Bag', 'price' => 1450]]],
+            ['id' => 2, 'type' => 'product', 'own_price' => true],
+            ['id' => 3, 'type' => 'product', 'formula' => '1 + 1'],
+            ['id' => 4, 'type' => 'product', 'price' => 500],
+        ];
+
+        self::assertSame([], self::problems($fields, [1 => ['Bag'], 2 => ['12.50'], 3 => ['0.01'], 4 => ['0.01']]));
+        self::assertSame([1 => Problem::Choice, 2 => Problem::Price], self::problems($fields, [1 => ['Free bag'], 2 => ['-5']]));
+    }
+
     public function testRequiredFields(): void
     {
         $fields = [

@@ -39,7 +39,19 @@ final readonly class Checker
             FieldType::Date => self::written($filled[0], 'Y-m-d') ? null : Problem::Date,
             FieldType::Time => self::written($filled[0], 'H:i') ? null : Problem::Time,
             FieldType::Dropdown, FieldType::Radio => count($filled) === 1 && self::offered($field, $filled) ? null : Problem::Choice,
+            FieldType::Product => self::product($field, $filled),
             FieldType::Checkboxes => self::offered($field, $filled) ? null : Problem::Choice,
+            default => null,
+        };
+    }
+
+    /** @param non-empty-list<string> $answers */
+    private static function product(Field $field, array $answers): ?Problem
+    {
+        return match (true) {
+            $field->formula !== '' => null, // whatever was sent for it isn't used
+            $field->choices !== [] => count($answers) === 1 && self::offered($field, $answers) ? null : Problem::Choice,
+            $field->ownPrice => preg_match('/^\d{1,9}(?:\.\d{1,3})?$/D', $answers[0]) === 1 ? null : Problem::Price,
             default => null,
         };
     }

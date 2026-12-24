@@ -47,7 +47,7 @@ final class Formula
     {
         $formula = rtrim($formula);
         $tokens = [];
-        for ($at = 0; $at < strlen($formula); $at += strlen($found[0])) {
+        for ($at = 0; $at < strlen($formula); $at += strlen($found[0] ?? '')) {
             if (preg_match(self::TOKEN, $formula, $found, PREG_UNMATCHED_AS_NULL, $at) !== 1) {
                 return null;
             }

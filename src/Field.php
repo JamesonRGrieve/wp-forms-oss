@@ -6,6 +6,10 @@ declare(strict_types=1);
 
 namespace FormBuilder;
 
+/**
+ * One field of a form. A product costs what its formula, the chosen one of its choices, the visitor (`ownPrice`) or
+ * else `price` says. A quantity or a field with choices that names a `product` belongs to that product.
+ */
 final readonly class Field
 {
     /** @param list<Choice> $choices */
@@ -18,6 +22,8 @@ final readonly class Field
         public Conditions $conditions = new Conditions(),
         public string $formula = '',
         public int $price = 0,
+        public bool $ownPrice = false,
+        public int $product = 0,
     ) {}
 
     public static function read(mixed $stored): ?self
@@ -35,6 +41,8 @@ final readonly class Field
             Conditions::read($stored['conditions'] ?? []),
             Stored::text($stored['formula'] ?? ''),
             Stored::number($stored['price'] ?? 0),
+            ($stored['own_price'] ?? false) === true,
+            Stored::number($stored['product'] ?? 0),
         );
     }
 }

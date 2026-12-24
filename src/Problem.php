@@ -17,4 +17,5 @@ enum Problem
     case Date;
     case Time;
     case Choice;
+    case Price;
 }
