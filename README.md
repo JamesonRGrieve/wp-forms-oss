@@ -72,7 +72,8 @@ Your settings go, the keys included. Your forms, the entries and the files stay.
 
 ## Status
 
-Not released yet. The tests run on a real WordPress; no website uses it so far.
+Not released yet. The tests run on a real WordPress; no website uses it so far. **Payments have only been tested against
+stand-ins for Stripe, PayPal and Square**, never against the companies themselves. Make a payment with test keys first.
 
 Requires WordPress 7.0 and PHP 8.3. From a copy of this repository, run `composer install --no-dev` first.
 
