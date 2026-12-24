@@ -189,6 +189,7 @@ final class UploadsTest extends WordPressTestCase
         return [Uploads::NAME => ['name' => [1 => array_keys($files)], 'tmp_name' => [1 => $paths], 'size' => [1 => array_map(strlen(...), array_values($files))], 'error' => [1 => array_fill(0, count($files), $error)]]];
     }
 
+    /** @param non-empty-string $hook */
     private static function printed(string $hook): string
     {
         ob_start();
