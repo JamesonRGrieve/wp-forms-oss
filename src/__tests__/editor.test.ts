@@ -6,7 +6,8 @@ const item = (id: number): string =>
 
 const order = (): string[] => [...document.querySelectorAll('[data-formbuilder-fields] > div')].map(({ id }) => id)
 const places = (): string[] => [...document.querySelectorAll('input')].map(({ value }) => value)
-const press = (id: number, label: string): void => document.querySelector<HTMLElement>(`#f${id} [aria-label^="${label}"]`)?.click()
+const press = (id: number, label: string): void =>
+	document.querySelector<HTMLElement>(`#f${id} [aria-label^="${label}"]`)?.click()
 
 function drag(id: number, kind: string, target = 'span'): Event {
 	const event = new Event(kind, { bubbles: true, cancelable: true })
