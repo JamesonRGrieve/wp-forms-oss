@@ -44,9 +44,9 @@
     const place = document.createElement("p");
     place.setAttribute("role", "status");
     const show = () => {
-      steps.forEach((step, number2) => {
+      steps.forEach((step, index) => {
         for (const box of step) {
-          box.style.display = number2 === at ? "" : "none";
+          box.style.display = index === at ? "" : "none";
         }
       });
       const open = steps.filter(shown);
