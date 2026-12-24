@@ -93,6 +93,14 @@ final class SendingTest extends WordPressTestCase
         self::assertTrue(wp_script_is('formbuilder'));
     }
 
+    public function testAFormInStepsBringsItsScript(): void
+    {
+        do_shortcode('[formbuilder id=' . Forms::add('Order', [['id' => 1, 'type' => 'page']]) . ']');
+
+        self::assertTrue(wp_script_is('formbuilder-steps'));
+        self::assertFalse(wp_script_is('formbuilder-human'));
+    }
+
     public function testNothingWasSent(): void
     {
         self::assertSame('', self::send(0, []));

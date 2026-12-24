@@ -29,14 +29,25 @@ final readonly class Markup
         return array_any($this->form->fields, static fn(Field $field): bool => $field->conditions->rules !== [] || $field->formula !== '' || $field->type === FieldType::Total);
     }
 
+    public function hasSteps(): bool
+    {
+        return array_any($this->form->fields, static fn(Field $field): bool => $field->type === FieldType::Page);
+    }
+
     public function html(): string
     {
         $fields = implode('', array_map(function (Field $field): string {
             $html = $this->field($field);
 
-            return $html === '' ? '' : "<div data-formbuilder-field=\"{$field->id}\">{$html}</div>";
+            return match (true) {
+                $field->type === FieldType::Page => "<div data-formbuilder-field=\"{$field->id}\" data-formbuilder-page>{$html}</div>",
+                $html === '' => '',
+                default => "<div data-formbuilder-field=\"{$field->id}\">{$html}</div>",
+            };
         }, $this->form->fields));
         $data = ['fields' => array_values($this->form->fields), 'currency' => $this->currency->code, 'decimals' => $this->currency->decimals];
+        /* translators: 1: the number of this step, 2: how many there are */
+        $steps = ['back' => __('Back', 'wp-forms'), 'next' => __('Next', 'wp-forms'), 'place' => __('Step %1$d of %2$d', 'wp-forms')];
         $failure = match (true) {
             $this->failure !== '' => $this->failure,
             $this->problems !== [] => __('Some answers need another look.', 'wp-forms') . ($this->form->takesFiles() ? ' ' . __('Please choose your files again.', 'wp-forms') : ''),
@@ -44,7 +55,7 @@ final readonly class Markup
         };
 
         return sprintf(
-            '<form class="formbuilder" id="formbuilder-%1$d" method="post" action="#formbuilder-%1$d" novalidate%7$s%8$s>%2$s%3$s%4$s%9$s<p><button type="submit" name="%5$s" value="%1$d" class="wp-element-button">%6$s</button></p></form>',
+            '<form class="formbuilder" id="formbuilder-%1$d" method="post" action="#formbuilder-%1$d" novalidate%7$s%8$s%10$s>%2$s%3$s%4$s%9$s<p><button type="submit" name="%5$s" value="%1$d" class="wp-element-button">%6$s</button></p></form>',
             $this->id,
             $failure === '' ? '' : '<p class="formbuilder__failure" role="alert">' . esc_html($failure) . '</p>',
             $fields,
@@ -55,6 +66,7 @@ final readonly class Markup
             $this->follows() ? ' data-formbuilder="' . esc_attr((string) wp_json_encode($data, JSON_HEX_AMP)) . '"' : '',
             $this->form->takesFiles() ? ' enctype="multipart/form-data"' : '',
             $this->siteKey === '' ? '' : sprintf('<div data-formbuilder-human="%s"></div><noscript><p>%s</p></noscript>', esc_attr($this->siteKey), esc_html__('This form needs JavaScript, to keep spam out.', 'wp-forms')),
+            $this->hasSteps() ? ' data-formbuilder-steps="' . esc_attr((string) wp_json_encode($steps, JSON_HEX_AMP)) . '"' : '',
         );
     }
 
@@ -128,13 +140,14 @@ final readonly class Markup
         $kind = $field->type === FieldType::Checkboxes || $field->type === FieldType::Consent ? 'checkbox' : 'radio';
         // Not esc_attr(): it leaves an &amp; that belongs to the value as it is, and the browser would send back an &.
         $boxes = array_map(fn(Choice $choice, int $at): string => sprintf(
-            '<label for="%1$s"><input type="%2$s" name="%3$s" id="%1$s" value="%4$s"%5$s> %6$s</label><br>',
+            '<label for="%1$s"><input type="%2$s" name="%3$s" id="%1$s" value="%4$s"%5$s%7$s> %6$s</label><br>',
             $this->name($field, $at),
             $kind,
             $this->sent($field),
             esc_textarea($choice->value),
             checked(in_array($choice->value, $this->answers[$field->id] ?? [], true), true, false),
             esc_html($choice->text),
+            self::required($field),
         ), $choices, array_keys($choices));
 
         return implode('', $boxes);
@@ -149,7 +162,7 @@ final readonly class Markup
             $this->name($field, 0),
             esc_attr('.' . implode(',.', Uploads::kinds($field))),
             $field->files > 1 ? ' multiple' : '',
-            $this->described($field),
+            $this->described($field) . self::required($field),
             /* translators: 1: a number of files, 2: a size such as 8 MB, 3: kinds of files such as pdf */
             esc_html(sprintf(__('At most %1$d, up to %2$s each: %3$s', 'wp-forms'), $field->files, Stored::text(size_format(wp_max_upload_size())), implode(', ', Uploads::kinds($field)))),
         );
@@ -180,7 +193,13 @@ final readonly class Markup
 
     private function attributes(Field $field, int $at): string
     {
-        return sprintf(' name="%s" id="%s"%s', $this->sent($field), $this->name($field, $at), $this->described($field));
+        return sprintf(' name="%s" id="%s"%s', $this->sent($field), $this->name($field, $at), $this->described($field) . self::required($field));
+    }
+
+    /** For the steps, which look at one before the next is shown. One part or box of several isn't required by itself. */
+    private static function required(Field $field): string
+    {
+        return $field->required && !in_array($field->type, [FieldType::Name, FieldType::Address, FieldType::Checkboxes], true) ? ' required' : '';
     }
 
     private function described(Field $field): string

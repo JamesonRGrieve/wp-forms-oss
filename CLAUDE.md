@@ -25,6 +25,7 @@ a working name (operator question #750): no public repo before it is settled. PH
   `uploads/formbuilder` or where the filter `formbuilder_files` says. Only `EntriesPage` hands them out.
 - `src/Wp/Turnstile` asks Cloudflare whether a visitor is a person; `src/admin/human.ts` loads its script only when
   somebody touches a form, and holds a form that is sent sooner. Test an instant submission after every change to it.
+- `src/admin/steps.ts` shows a form with pages one step at a time. The server doesn't know about steps.
 - `Stored` gives every value that comes from WordPress its type, once, where it comes in.
 - `tests/bootstrap.php` starts a real WordPress on a temporary SQLite database.
 - `tools/ci.sh` — the gate, on a build runner lane or GitHub Actions, never on the desktop. `tools/ratchet.py` and

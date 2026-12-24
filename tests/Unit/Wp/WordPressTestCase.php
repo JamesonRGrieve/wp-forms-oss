@@ -24,7 +24,7 @@ abstract class WordPressTestCase extends TestCase
             wp_delete_post($post->ID, true);
         }
         $_POST = $_GET = $_FILES = [];
-        wp_dequeue_script('formbuilder');
+        array_map(wp_dequeue_script(...), ['formbuilder', 'formbuilder-steps', 'formbuilder-human']);
         delete_option('formbuilder_settings');
         // Every Plugin::boot() of an earlier test added its own; a site has one.
         array_map(remove_all_actions(...), ['admin_menu', 'admin_post_' . EntriesPage::FILE, 'admin_post_' . EntriesPage::DELETE, 'admin_post_' . EditorPage::SAVE, 'admin_post_' . SettingsPage::SAVE]);

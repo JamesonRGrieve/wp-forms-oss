@@ -97,6 +97,23 @@ final class MarkupTest extends WordPressTestCase
         self::assertStringContainsString('value="a &amp;amp; b"', self::html([['id' => 1, 'type' => 'radio', 'choices' => [['text' => 'a &amp; b']]]], []));
     }
 
+    public function testSteps(): void
+    {
+        $html = self::html([['id' => 1, 'type' => 'text'], ['id' => 2, 'type' => 'page']], []);
+
+        self::assertStringContainsString('data-formbuilder-steps="{&quot;back&quot;:&quot;Back&quot;', $html);
+        self::assertStringContainsString('<div data-formbuilder-field="2" data-formbuilder-page></div>', $html);
+        self::assertStringNotContainsString('data-formbuilder-steps', self::html([['id' => 1, 'type' => 'text']], []));
+    }
+
+    public function testTheBrowserKnowsWhatIsRequired(): void
+    {
+        $choices = ['choices' => [['text' => 'a']]];
+        $required = static fn(string $type): int => substr_count(self::html([['id' => 1, 'type' => $type, 'required' => true] + $choices], []), ' required>');
+
+        self::assertSame([1, 1, 1, 1, 0, 0, 0], array_map($required, ['text', 'radio', 'consent', 'dropdown', 'checkboxes', 'name', 'address']));
+    }
+
     public function testAProblemIsToldWithItsField(): void
     {
         $html = self::html([['id' => 1, 'type' => 'text', 'label' => 'Who', 'required' => true], ['id' => 2, 'type' => 'radio']], [], [1 => Problem::Missing, 2 => Problem::Choice]);
