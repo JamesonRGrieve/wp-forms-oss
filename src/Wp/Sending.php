@@ -127,6 +127,7 @@ final class Sending
         return $markup->html();
     }
 
+    /** @param non-empty-string $name */
     private static function script(string $name, string $file): void
     {
         $plugin = dirname(__DIR__, 2);

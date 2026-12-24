@@ -24,8 +24,8 @@ final class Turnstile
         if ($token === '') {
             return false;
         }
-        $answer = json_decode(wp_remote_retrieve_body(wp_remote_post(self::ASK, ['body' => ['secret' => $settings->secret, 'response' => $token]])), true);
+        $answer = Stored::list(json_decode(wp_remote_retrieve_body(wp_remote_post(self::ASK, ['body' => ['secret' => $settings->secret, 'response' => $token]])), true));
 
-        return (Stored::list($answer)['success'] ?? false) === true;
+        return ($answer['success'] ?? false) === true;
     }
 }

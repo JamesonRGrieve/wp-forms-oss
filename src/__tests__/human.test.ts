@@ -32,8 +32,8 @@ describe('the check that a visitor is a person', () => {
 		render.mockReset()
 		requestSubmit.mockReset()
 		scripts = []
-		vi.spyOn(document.head, 'append').mockImplementation((script) => {
-			scripts.push(script as HTMLScriptElement)
+		vi.spyOn(document.head, 'append').mockImplementation((...added: (Node | string)[]) => {
+			scripts.push(...added.filter((node) => node instanceof HTMLScriptElement))
 		})
 		window.turnstile = { render }
 		document.body.innerHTML = '<form><input><div data-formbuilder-human="key"></div><button>Send</button></form>'
