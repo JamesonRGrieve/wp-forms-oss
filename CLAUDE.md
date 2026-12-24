@@ -8,6 +8,7 @@ a working name (operator question #750): no public repo before it is settled. PH
 - `src/` outside `Wp/` — logic without WordPress, all unit-tested. `src/Wp/` — asks WordPress and prints; no decisions.
 - `Form::read()` turns a stored form into `Field`, `Choice`, `Conditions` and `Rule`. What it can't read it leaves out.
 - `Visibility` says which fields count with these answers; a hidden page or section hides what is in it.
+- `Checker` finds what is wrong with the answers, as a `Problem`; WordPress supplies the words.
 - `Formula` works out calculated amounts. It never runs a form's text as code.
 - `Stored` gives every value that comes from WordPress its type, once, where it comes in.
 - `tests/bootstrap.php` starts a real WordPress on a temporary SQLite database.

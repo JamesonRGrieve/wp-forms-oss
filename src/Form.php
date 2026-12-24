@@ -15,8 +15,7 @@ final readonly class Form
     {
         $stored = Stored::list($stored);
         $fields = [];
-        foreach (Stored::list($stored['fields'] ?? []) as $item) {
-            $field = Field::read($item);
+        foreach (array_map(Field::read(...), Stored::list($stored['fields'] ?? [])) as $field) {
             if ($field !== null) {
                 $fields[$field->id] ??= $field; // of two fields with one id, the answers could belong to either
             }

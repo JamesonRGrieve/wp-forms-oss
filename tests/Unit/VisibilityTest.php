@@ -58,7 +58,12 @@ final class VisibilityTest extends TestCase
     /** @param array{0: string, 1?: array<string, mixed>} ...$fields */
     private static function form(array ...$fields): Form
     {
-        return Form::read(['fields' => array_map(static fn(array $field, int $at): array => ['id' => $at + 1, 'type' => $field[0], 'conditions' => $field[1] ?? []], $fields, array_keys($fields))]);
+        $stored = [];
+        foreach ($fields as $field) {
+            $stored[] = ['id' => count($stored) + 1, 'type' => $field[0], 'conditions' => $field[1] ?? []];
+        }
+
+        return Form::read(['fields' => $stored]);
     }
 
     /**
