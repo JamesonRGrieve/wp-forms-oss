@@ -47,6 +47,7 @@ final readonly class Draft
             + (isset($sent['thanks']) ? ['thanks' => self::several($stored['thanks'] ?? [], $sent['thanks'], self::thanks(...))] : [])
             + (isset($sent['opening']) ? ['opening' => self::opening(Stored::list($sent['opening'])) + Stored::list($stored['opening'] ?? [])] : [])
             + (isset($sent['button']) ? ['button' => self::text($sent, 'button')] : [])
+            + (isset($sent['coupons']) ? ['coupons' => $this->coupons(Stored::text($sent['coupons']))] : [])
             + (isset($sent['payment']) ? ['payment' => Stored::text($sent['payment'])] : []) + $stored;
     }
 
@@ -63,6 +64,12 @@ final readonly class Draft
         return implode("\n", array_map(fn(Choice $choice): string => $choice->value === $choice->text && $choice->price === 0
             ? $safe($choice->text)
             : "{$safe($choice->text)} | {$safe($choice->value)} | {$this->price($choice->price)}", $choices));
+    }
+
+    /** @param list<Coupon> $coupons */
+    public function codes(array $coupons): string
+    {
+        return implode("\n", array_map(fn(Coupon $coupon): string => $coupon->line($this->currency), $coupons));
     }
 
     public function price(int $units): string
@@ -102,11 +109,23 @@ final readonly class Draft
         ], static fn(mixed $value): bool => $value !== null) + $field;
     }
 
+    /** @return list<array<string, mixed>> */
+    private function coupons(string $lines): array
+    {
+        return array_map(fn(string $line): array => get_object_vars(Coupon::written($line, $this->currency)), self::filled($lines));
+    }
+
+    /** @return list<string> the lines with anything on them */
+    private static function filled(string $lines): array
+    {
+        return array_values(array_filter(array_map(trim(...), explode("\n", $lines)), static fn(string $line): bool => $line !== ''));
+    }
+
     /** @return list<array{text: string, value: string, price: int}> */
     private function choices(string $lines): array
     {
         $choices = [];
-        foreach (array_filter(array_map(trim(...), explode("\n", $lines)), static fn(string $line): bool => $line !== '') as $line) {
+        foreach (self::filled($lines) as $line) {
             $parts = array_map(static fn(string $part): string => trim(str_replace('\\|', '|', $part)), preg_split('/(?<!\\\\)\|/', $line) ?: [$line]);
             $price = $parts[2] ?? '0';
             // What isn't a price is part of the text, instead of something that is quietly free.

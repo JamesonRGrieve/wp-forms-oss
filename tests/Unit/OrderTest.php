@@ -49,6 +49,18 @@ final class OrderTest extends TestCase
         self::assertSame([0, 2500], [self::order($fields, [])->total(), self::order($fields, [1 => ['yes']])->total()]);
     }
 
+    public function testACoupon(): void
+    {
+        $form = Form::read([
+            'fields' => [self::COFFEE, ['id' => 8, 'type' => 'coupon'], ['id' => 9, 'type' => 'coupon']],
+            'coupons' => [['code' => 'Spring', 'percent' => 15], ['code' => 'FIVER', 'amount' => 500], ['code' => 'spring', 'percent' => 50], ['code' => '', 'percent' => 90]],
+        ]);
+        $total = static fn(string $bag, string ...$codes): ?int => (new Visibility($form, [1 => [$bag], 8 => [$codes[0] ?? ''], 9 => [$codes[1] ?? '']], new Currency('CAD')))->order->total();
+
+        self::assertSame([1450, 1232, 950, 950], [$total('bag'), $total('bag', ' SPRING '), $total('bag', 'fiver'), $total('bag', 'unknown', 'FIVER')]);
+        self::assertSame([1232, 0], [$total('bag', 'spring', 'fiver'), $total('', 'fiver')]);
+    }
+
     public function testACalculatedPrice(): void
     {
         $rooms = ['id' => 4, 'type' => 'number'];

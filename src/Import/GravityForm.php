@@ -98,6 +98,7 @@ final class GravityForm
             $kind === 'product' || $kind === 'shipping' => FieldType::Product,
             $kind === 'quantity' => FieldType::Quantity,
             $kind === 'total' => FieldType::Total,
+            $kind === 'coupon' => FieldType::Coupon,
             $kind === 'survey' && $input === 'rank' || $input === 'likert' => null,
             default => match ($input === '' ? $kind : $input) {
                 'text', 'username', 'post_title', 'post_tags', 'post_custom_field' => FieldType::Text,
@@ -144,6 +145,9 @@ final class GravityForm
         $choices = in_array($type, [FieldType::Dropdown, FieldType::Radio, FieldType::Checkboxes], true) || ($type === FieldType::Product && in_array($input, ['select', 'radio'], true)) ? $this->choices($field) : [];
         if ($type === FieldType::Product && ($input === 'hiddenproduct' || ($field['visibility'] ?? '') === 'hidden')) {
             $this->lose(Loss::Shown, $label);
+        }
+        if ($type === FieldType::Coupon) {
+            $this->lose(Loss::Coupon, $label);
         }
         $limits = array_filter(['maxRows', 'inputMaskValue', 'choiceLimitNumber'], static fn(string $limit): bool => !in_array($field[$limit] ?? '', ['', null, false, 0, '0'], true));
         if ($limits !== []) {

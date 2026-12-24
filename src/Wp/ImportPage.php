@@ -111,6 +111,7 @@ final class ImportPage
             Loss::Rounding => __('This result isn\'t rounded any more:', 'wp-forms'),
             Loss::Condition => __('A condition was left out here:', 'wp-forms'),
             Loss::Price => __('A price below zero became zero:', 'wp-forms'),
+            Loss::Coupon => __('Enter the codes again under Payment in the form. Until then none can be used here:', 'wp-forms'),
             Loss::Email => __('This email was left out, because it was turned off or goes out at another time:', 'wp-forms'),
             Loss::Tag => __('This can\'t be filled in here and was left out:', 'wp-forms'),
             Loss::Closing => __('The form no longer closes by itself, because the date or the number for each day, week or month can\'t be used here:', 'wp-forms'),

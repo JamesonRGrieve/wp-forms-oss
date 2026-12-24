@@ -89,6 +89,24 @@ final class SendingTest extends WordPressTestCase
         self::assertStringNotContainsString('Your answers were sent', $html);
     }
 
+    public function testACoupon(): void
+    {
+        $id = Forms::save(0, 'Order', [
+            'fields' => [['id' => 1, 'type' => 'product', 'price' => 2000], ['id' => 2, 'type' => 'coupon']],
+            'coupons' => [['code' => 'Spring', 'percent' => 25, 'most' => 1], ['code' => 'Past', 'percent' => 25, 'until' => '2020-01-01']],
+        ]);
+        self::assertSame(['', ''], [self::send($id, [2 => ['past']]), self::send($id, [2 => ['guess']])]);
+        $html = do_shortcode("[formbuilder id={$id}]");
+        self::assertStringContainsString('This code can&#039;t be used, or not any more.', $html);
+        self::assertStringNotContainsString('Spring', $html);
+
+        self::assertStringContainsString('formbuilder_sent', self::send($id, [2 => ['SPRING']]));
+        self::assertSame([1500, 'Spring'], [Entries::of($id)[0]->total, Entries::of($id)[0]->coupon]);
+        self::assertSame('', self::send($id, [2 => ['Spring']]), 'it was for one order');
+        self::assertStringContainsString('formbuilder_sent', self::send($id, [2 => ['']]));
+        self::assertSame(2000, Entries::of($id)[0]->total);
+    }
+
     public function testAClosedForm(): void
     {
         $id = Forms::save(0, 'Contact', ['fields' => self::FIELDS, 'opening' => ['most' => 1]]);

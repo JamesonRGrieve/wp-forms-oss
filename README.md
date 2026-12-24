@@ -11,6 +11,7 @@ Free, without a paid tier, adverts or notices.
 - **Calculations** with the answers and prices, such as `{3} * 1.5`, where 3 is the number of a field.
 - **Descriptions** under a question, answers filled in beforehand, and your own thanks or a page of your own afterwards,
   also depending on the answers.
+- **Coupons** with a percentage or an amount, a last day and a number of orders. The page never contains the codes.
 - **An answer of their own** instead of one of the choices.
 - **Limits**: the smallest and largest number, the longest text, and when, how often and by whom a form can be sent.
 - **Steps** with Back and Next. The visitor hears what is missing before the next step.
@@ -40,7 +41,7 @@ Forms doesn't have to be active, and nothing of it is changed. From another site
 - An answer to a field that doesn't exist here is kept in the entry all the same.
 - A sum that can't be worked out here charges nothing: the form can't be sent until you change it.
 - Pages that show a form with Gravity Forms' shortcode or block show the copy as soon as Gravity Forms is off.
-- Enter the keys for payments again. Subscriptions, coupons, notes about entries and unfinished forms stay behind.
+- Enter the keys for payments again. Enter the codes of coupons again too. Subscriptions, notes about entries and unfinished forms stay behind.
 
 **This was tested with examples written like those Gravity Forms stores, not with a live site yet.** Compare a form with
 its copy before you turn Gravity Forms off.

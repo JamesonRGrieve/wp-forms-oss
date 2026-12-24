@@ -76,7 +76,7 @@ final readonly class Checker
     }
 
     /** PHP makes 2 March of 30 February, so the date is written out again and compared. */
-    private static function written(string $answer, string $format): bool
+    public static function written(string $answer, string $format): bool
     {
         $date = \DateTimeImmutable::createFromFormat("!{$format}", $answer);
 

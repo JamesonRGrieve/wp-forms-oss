@@ -15,7 +15,7 @@ use FormBuilder\Stored;
 /** The entries have a table of their own: they aren't content, and a busy form would fill the posts table. */
 final class Entries
 {
-    private const VERSION = '2';
+    private const VERSION = '3';
     private const OPTION = 'formbuilder_entries_version';
 
     /** Also runs after an update, when nothing activates the plugin again. */
@@ -38,6 +38,7 @@ final class Entries
             provider varchar(20) NOT NULL DEFAULT '',
             reference varchar(191) NOT NULL DEFAULT '',
             letters longtext,
+            coupon varchar(100) NOT NULL DEFAULT '',
             PRIMARY KEY  (id),
             KEY form_sent (form, sent),
             KEY payment_sent (payment, sent)
@@ -58,9 +59,10 @@ final class Entries
             'payment' => $entry->payment->state->value ?? '',
             'provider' => $entry->payment->provider ?? '',
             'reference' => $entry->payment->reference ?? '',
+            'coupon' => $entry->coupon,
         ];
 
-        return $wpdb->insert(self::table(), $row, ['%d', '%s', '%s', '%d', '%s', '%s', '%s', '%s']) === 1 ? $wpdb->insert_id : 0;
+        return $wpdb->insert(self::table(), $row, ['%d', '%s', '%s', '%d', '%s', '%s', '%s', '%s', '%s']) === 1 ? $wpdb->insert_id : 0;
     }
 
     /** @return list<Entry> the newest first */
@@ -84,6 +86,14 @@ final class Entries
         $wpdb = self::database();
 
         return Stored::number($wpdb->get_var(Stored::text($wpdb->prepare('SELECT COUNT(*) FROM %i WHERE form = %d AND payment <> %s', self::table(), $form, PaymentState::Failed->value))));
+    }
+
+    /** How many orders have used a coupon. Whoever didn't pay hasn't. */
+    public static function used(int $form, string $coupon): int
+    {
+        $wpdb = self::database();
+
+        return Stored::number($wpdb->get_var(Stored::text($wpdb->prepare('SELECT COUNT(*) FROM %i WHERE form = %d AND coupon = %s AND payment <> %s', self::table(), $form, $coupon, PaymentState::Failed->value))));
     }
 
     /** Notes how many emails about it couldn't be sent. */
@@ -163,6 +173,7 @@ final class Entries
             Stored::text($row['sent'] ?? ''),
             Stored::number($row['unsent'] ?? 0),
             $state === null ? null : new Payment(Stored::text($row['provider'] ?? ''), Stored::text($row['reference'] ?? ''), $state),
+            Stored::text($row['coupon'] ?? ''),
         );
     }
 

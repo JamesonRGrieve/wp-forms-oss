@@ -16,6 +16,7 @@ enum Loss: string
     case Rounding = 'rounding';
     case Condition = 'condition';
     case Price = 'price';
+    case Coupon = 'coupon';
     case Email = 'email';
     case Tag = 'tag';
     case Closing = 'closing';

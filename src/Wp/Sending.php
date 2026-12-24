@@ -68,7 +68,7 @@ final class Sending
         $this->answers = $uploads->names() + self::answers(wp_unslash($_POST[self::ANSWERS] ?? []));
         $currency = Forms::currency($id);
         $visibility = new Visibility($form, $this->answers, $currency);
-        $this->problems = (new Checker($form, $visibility))->problems() + $uploads->problems($visibility);
+        $this->problems = (new Checker($form, $visibility))->problems() + $uploads->problems($visibility) + self::coupons($id, $form, $visibility);
         if ($this->problems !== []) {
             return;
         }
@@ -194,6 +194,21 @@ final class Sending
         }
 
         return $markup->html();
+    }
+
+    /** @return array<int, Problem> */
+    private static function coupons(int $id, Form $form, Visibility $visibility): array
+    {
+        $problems = [];
+        foreach ($form->fields as $field) {
+            $code = $field->type === FieldType::Coupon ? trim($visibility->answers($field->id)[0] ?? '') : '';
+            $coupon = $form->coupon($code);
+            if ($code !== '' && $coupon?->usable(Stored::text(current_time('Y-m-d')), $coupon->most > 0 ? Entries::used($id, $coupon->code) : 0) !== true) {
+                $problems[$field->id] = Problem::Coupon;
+            }
+        }
+
+        return $problems;
     }
 
     private static function open(int $id, Form $form): bool

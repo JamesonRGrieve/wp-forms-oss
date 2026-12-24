@@ -34,12 +34,30 @@ final class Order
         return $lines;
     }
 
-    /** Null when it can't be worked out. A discount never makes it less than nothing. */
+    /** With its coupon. Null when it can't be worked out. A discount never makes it less than nothing. */
     public function total(): ?int
     {
         $lines = $this->lines();
 
-        return $lines === null ? null : max(0, array_sum(array_map(static fn(Line $line): int => $line->total, $lines)));
+        if ($lines === null) {
+            return null;
+        }
+        $sum = max(0, array_sum(array_map(static fn(Line $line): int => $line->total, $lines)));
+
+        return max(0, $sum - ($this->coupon()?->off($sum) ?? 0));
+    }
+
+    /** The one that was entered, whether or not it can still be used: that is checked before anything is sent. */
+    public function coupon(): ?Coupon
+    {
+        foreach ($this->form->fields as $field) {
+            $coupon = $field->type === FieldType::Coupon ? $this->form->coupon($this->visibility->answers($field->id)[0] ?? '') : null;
+            if ($coupon !== null) {
+                return $coupon;
+            }
+        }
+
+        return null;
     }
 
     /** The result of a calculated field, or null. */

@@ -78,6 +78,14 @@ final class DraftTest extends TestCase
         self::assertNull(Form::read($form)->fields[1]->min);
     }
 
+    public function testCoupons(): void
+    {
+        $form = self::draft()->of(['coupons' => [['code' => 'OLD', 'percent' => 5.0]]], ['coupons' => "SPRING | 10%\r\n\r\nFIVER | 5 | 2027-05-31"]);
+
+        self::assertSame("SPRING | 10%\nFIVER | 5.00 | 2027-05-31", self::draft()->codes(Form::read($form)->coupons));
+        self::assertSame('OLD | 5%', self::draft()->codes(Form::read(self::draft()->of(['coupons' => [['code' => 'OLD', 'percent' => 5.0]]], []))->coupons));
+    }
+
     public function testWhenItCanBeSent(): void
     {
         $form = self::draft()->of(['opening' => ['most' => 3, 'from_later' => 'x']], ['opening' => ['opens' => '2027-01-31T18:00', 'closes' => 'soon', 'members' => '1', 'text' => ' Later ']]);

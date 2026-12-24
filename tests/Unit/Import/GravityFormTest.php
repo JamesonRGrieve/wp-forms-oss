@@ -88,6 +88,7 @@ final class GravityFormTest extends TestCase
     #[TestWith([['type' => 'signature'], Loss::Field, 'The one'])]
     #[TestWith([['type' => 'signature', 'label' => ''], Loss::Field, 'signature 1'])]
     #[TestWith([['type' => 'product', 'inputType' => 'hiddenproduct'], Loss::Shown, 'The one'])]
+    #[TestWith([['type' => 'coupon'], Loss::Coupon, 'The one'])]
     #[TestWith([['type' => 'list', 'maxRows' => '4'], Loss::Limit, 'The one'])]
     #[TestWith([['type' => 'text', 'defaultValue' => '{user:email}'], Loss::Tag, 'The one: {user:email}'])]
     #[TestWith([['type' => 'text', 'conditionalLogic' => ['rules' => [['fieldId' => '9', 'operator' => 'is', 'value' => 'x']]]], Loss::Condition, 'The one'])]

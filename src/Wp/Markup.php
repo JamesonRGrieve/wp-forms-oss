@@ -102,6 +102,7 @@ final readonly class Markup
                 default => '<p>' . esc_html($field->label) . '</p>' . $this->paragraph($field),
             },
             FieldType::Paragraph => $this->single($field, '<textarea rows="6"' . $this->attributes($field, 0) . '>' . esc_textarea($this->answer($field, 0)) . '</textarea>'),
+            FieldType::Coupon => $this->single($field, $this->input($field, 'text', 0, ' autocomplete="off"') . '<br><small>' . esc_html__('It comes off the total when you send this.', 'wp-forms') . '</small>'),
             FieldType::Dropdown => $this->single($field, $this->dropdown($field)),
             default => $field->formula !== '' ? $this->result($field, (string) $field->id) : $this->single($field, $this->line($field)),
         };

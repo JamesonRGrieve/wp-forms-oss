@@ -29,10 +29,11 @@ final class EntriesTest extends WordPressTestCase
     public function testWhoeverDidNotPayTakesNoPlace(): void
     {
         foreach ([null, PaymentState::Open, PaymentState::Paid, PaymentState::Failed] as $state) {
-            Entries::add(new Entry(504, [], payment: $state === null ? null : new Payment('stripe', 'cs_1', $state)));
+            Entries::add(new Entry(504, [], payment: $state === null ? null : new Payment('stripe', 'cs_1', $state), coupon: 'SPRING'));
         }
 
-        self::assertSame([4, 3], [Entries::count(504), Entries::taken(504)]);
+        self::assertSame([4, 3, 3, 0], [Entries::count(504), Entries::taken(504), Entries::used(504, 'SPRING'), Entries::used(504, 'FIVER')]);
+        self::assertSame('SPRING', Entries::of(504)[0]->coupon);
     }
 
     public function testSaysWhenItCouldNotBeStored(): void
@@ -48,6 +49,6 @@ final class EntriesTest extends WordPressTestCase
         update_option('formbuilder_entries_version', 'old');
         Entries::install();
 
-        self::assertSame([$id, '2'], [Entries::of(503)[0]->id, get_option('formbuilder_entries_version')]);
+        self::assertSame([$id, '3'], [Entries::of(503)[0]->id, get_option('formbuilder_entries_version')]);
     }
 }

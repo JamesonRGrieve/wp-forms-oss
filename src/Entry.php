@@ -13,9 +13,10 @@ final readonly class Entry
      * @param array<int, array{label: string, answers: list<string>, files?: list<string>}> $answers by the id of the
      *     field; `files` are the names under which its files are kept
      * @param ?int $total in the smallest unit of the currency; null for a form without products
+     * @param string $coupon the code that was used, as the form has it
      * @param int $unsent how many of its emails couldn't be sent
      */
-    public function __construct(public int $form, public array $answers, public ?int $total = null, public string $currency = '', public int $id = 0, public string $sent = '', public int $unsent = 0, public ?Payment $payment = null) {}
+    public function __construct(public int $form, public array $answers, public ?int $total = null, public string $currency = '', public int $id = 0, public string $sent = '', public int $unsent = 0, public ?Payment $payment = null, public string $coupon = '') {}
 
     /**
      * Only what was asked and shown is kept.
@@ -33,7 +34,7 @@ final readonly class Entry
         }
         $sells = array_any($form->fields, static fn(Field $field): bool => $field->type === FieldType::Product);
 
-        return new self($id, $answers, $sells ? $visibility->order->total() : null, $sells ? $currency->code : '');
+        return new self($id, $answers, $sells ? $visibility->order->total() : null, $sells ? $currency->code : '', coupon: $visibility->order->coupon()->code ?? '');
     }
 
     /** @return list<string> the names under which all its files are kept */

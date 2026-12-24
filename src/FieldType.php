@@ -28,6 +28,7 @@ enum FieldType: string
     case Hidden = 'hidden';
     case Product = 'product';
     case Quantity = 'quantity';
+    case Coupon = 'coupon';
     case Total = 'total';
     case Html = 'html';
     case Section = 'section';

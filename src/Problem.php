@@ -21,6 +21,7 @@ enum Problem
     case Time;
     case Choice;
     case Price;
+    case Coupon;
     case File;
     case TooLarge;
     case TooMany;
