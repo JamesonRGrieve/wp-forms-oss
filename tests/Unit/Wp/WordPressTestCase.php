@@ -14,7 +14,7 @@ use FormBuilder\Wp\Payments;
 use FormBuilder\Wp\SettingsPage;
 use PHPUnit\Framework\TestCase;
 
-/** Each test starts with no forms, and nothing sent. */
+/** Each test starts with no forms, nothing sent and nothing left to pay. */
 abstract class WordPressTestCase extends TestCase
 {
     protected function setUp(): void
@@ -24,7 +24,11 @@ abstract class WordPressTestCase extends TestCase
         foreach (get_posts(['post_type' => Forms::TYPE, 'post_status' => 'any', 'numberposts' => -1]) as $post) {
             wp_delete_post($post->ID, true);
         }
+        foreach (Entries::unpaid() as $entry) {
+            Entries::delete($entry->id);
+        }
         $_POST = $_GET = $_FILES = [];
+        $_SERVER['REQUEST_URI'] = '/';
         array_map(wp_dequeue_script(...), ['formbuilder', 'formbuilder-steps', 'formbuilder-rows', 'formbuilder-human']);
         delete_option('formbuilder_settings');
         wp_clear_scheduled_hook(Payments::CHECK);
