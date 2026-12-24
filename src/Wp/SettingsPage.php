@@ -29,7 +29,7 @@ final class SettingsPage
             wp_admin_notice(esc_html__('Saved.', 'wp-forms'), ['type' => 'success']);
         }
         printf('<form method="post" action="%s"><input type="hidden" name="action" value="%s">%s', esc_url(admin_url('admin-post.php')), esc_attr(self::SAVE), wp_nonce_field(self::SAVE, display: false));
-        printf('<p><label>%s <input type="text" name="currency" value="%s" size="3" maxlength="3"></label></p>', esc_html__('Currency, such as CAD or EUR', 'wp-forms'), esc_attr($settings->currency));
+        printf('<p><label>%s<br><input type="text" name="currency" value="%s" size="3" maxlength="3"></label></p>', esc_html__('Currency, such as CAD or EUR', 'wp-forms'), esc_attr($settings->currency));
         echo '<h2>Cloudflare Turnstile</h2><p>' . esc_html__('Keeps programs from sending your forms. Cloudflare gives you both keys. Without them it is off.', 'wp-forms') . '</p>';
         self::line('site_key', __('Site key', 'wp-forms'), $settings->siteKey);
         self::secret('secret', __('Secret key', 'wp-forms'), $settings->secret);
@@ -74,13 +74,13 @@ final class SettingsPage
 
     private static function line(string $name, string $label, string $value): void
     {
-        printf('<p><label>%s <input type="text" class="regular-text" name="%s" value="%s"></label></p>', esc_html($label), esc_attr($name), esc_attr($value));
+        printf('<p><label>%s<br><input type="text" class="regular-text" name="%s" value="%s"></label></p>', esc_html($label), esc_attr($name), esc_attr($value));
     }
 
     /** The secret itself never goes back to a browser. */
     private static function secret(string $name, string $label, #[\SensitiveParameter] string $saved): void
     {
-        printf('<p><label>%s <input type="password" class="regular-text" name="%s" value="" autocomplete="off" placeholder="%s"></label></p>', esc_html($label), esc_attr($name), $saved === '' ? '' : esc_attr__('Saved; empty keeps it', 'wp-forms'));
+        printf('<p><label>%s<br><input type="password" class="regular-text" name="%s" value="" autocomplete="off" placeholder="%s"></label></p>', esc_html($label), esc_attr($name), $saved === '' ? '' : esc_attr__('Saved; empty keeps it', 'wp-forms'));
     }
 
     private static function box(string $name, string $label, bool $ticked): void

@@ -11,6 +11,7 @@ use FormBuilder\Operator;
 use FormBuilder\Stored;
 use FormBuilder\Wp\EditorMarkup;
 use FormBuilder\Wp\EditorPage;
+use FormBuilder\Wp\EntriesPage;
 use FormBuilder\Wp\Forms;
 use FormBuilder\Wp\Plugin;
 use FormBuilder\Wp\Words;
@@ -34,7 +35,7 @@ final class EditorPageTest extends WordPressTestCase
     protected function tearDown(): void
     {
         wp_set_current_user(0);
-        foreach (['wp_redirect', 'admin_menu', 'admin_post_' . EditorPage::SAVE] as $hook) {
+        foreach (['wp_redirect', 'admin_menu', 'submenu_file', 'admin_post_' . EditorPage::SAVE] as $hook) {
             remove_all_filters($hook);
         }
     }
@@ -48,6 +49,17 @@ final class EditorPageTest extends WordPressTestCase
         self::assertStringContainsString("form={$id}&result=saved", $this->target);
         self::assertSame("O'Brien &amp; more", Forms::titles()[$id]);
         self::assertSame(FieldType::Email, Forms::find($id)?->fields[1]->type);
+    }
+
+    public function testOnlyANewFormIsMarkedAsAddedInTheMenu(): void
+    {
+        $_GET = ['page' => EditorPage::PAGE];
+        self::assertNull(apply_filters('submenu_file', null));
+        $_GET['form'] = '7';
+        self::assertSame(EntriesPage::PAGE, apply_filters('submenu_file', null));
+        $_GET['page'] = 'another';
+        self::assertNull(apply_filters('submenu_file', null));
+        $_GET = [];
     }
 
     public function testWhatIsShownCanBeSavedAsItIs(): void

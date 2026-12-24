@@ -23,6 +23,8 @@ final class EditorPage
         add_action('admin_menu', static function (): void {
             add_submenu_page(EntriesPage::PAGE, __('Edit a form', 'wp-forms'), __('Add a form', 'wp-forms'), 'manage_options', self::PAGE, self::show(...));
         }, 11);
+        // "Add a form" is only right for a new one: an existing form belongs to the list.
+        add_filter('submenu_file', static fn(?string $item): ?string => Stored::text($_GET['page'] ?? '') === self::PAGE && Stored::number($_GET['form'] ?? 0) > 0 ? EntriesPage::PAGE : $item);
         add_action('admin_post_' . self::SAVE, self::save(...));
     }
 
