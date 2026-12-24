@@ -11,6 +11,7 @@ Free, without a paid tier, adverts or notices.
 - **Calculations** with the answers and prices, such as `{3} * 1.5`, where 3 is the number of a field.
 - **Descriptions** under a question, answers filled in beforehand, and your own thanks or a page of your own afterwards,
   also depending on the answers.
+- **Limits**: the smallest and largest number, the longest text, and when, how often and by whom a form can be sent.
 - **Steps** with Back and Next. The visitor hears what is missing before the next step.
 - **Payments** with Stripe, PayPal or Square, on their own pages: no card number comes near your site.
 - **Emails** to you and, if you say so, to the visitor, each with its own conditions. `{3}` in the text is the
@@ -34,7 +35,7 @@ Turnstile needs it.
 Forms doesn't have to be active, and nothing of it is changed. From another site you can bring the forms as an export file.
 
 - The fields keep their numbers, so conditions and sums still fit.
-- Whatever has no counterpart here is listed for you: signature fields, for example, limits, or a form that closes by date.
+- Whatever has no counterpart here is listed for you: signature fields, for example, or a form that takes so many a day.
 - An answer to a field that doesn't exist here is kept in the entry all the same.
 - A sum that can't be worked out here charges nothing: the form can't be sent until you change it.
 - Pages that show a form with Gravity Forms' shortcode or block show the copy as soon as Gravity Forms is off.

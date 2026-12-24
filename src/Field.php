@@ -18,6 +18,7 @@ final readonly class Field
      * @param int $files how many it takes
      * @param list<string> $columns of a table in which visitors add rows; their answers come one row after the other
      * @param string $preset what is filled in beforehand; for boxes one value on each line
+     * @param int $longest how many characters an answer can have; 0 for any number
      */
     public function __construct(
         public int $id,
@@ -35,6 +36,9 @@ final readonly class Field
         public array $columns = [],
         public string $description = '',
         public string $preset = '',
+        public ?float $min = null,
+        public ?float $max = null,
+        public int $longest = 0,
     ) {}
 
     public static function read(mixed $stored): ?self
@@ -59,6 +63,9 @@ final readonly class Field
             array_values(Stored::texts(Stored::list($stored['columns'] ?? []))),
             Stored::text($stored['description'] ?? ''),
             Stored::text($stored['preset'] ?? ''),
+            Stored::decimal($stored['min'] ?? null),
+            Stored::decimal($stored['max'] ?? null),
+            Stored::number($stored['longest'] ?? 0),
         );
     }
 

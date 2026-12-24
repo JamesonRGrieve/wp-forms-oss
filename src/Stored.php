@@ -20,6 +20,12 @@ final class Stored
         return is_numeric($value) ? max(0, (int) $value) : 0;
     }
 
+    /** Null for what isn't a number, an empty text included. */
+    public static function decimal(mixed $value): ?float
+    {
+        return is_numeric($value) && is_finite((float) $value) ? (float) $value : null;
+    }
+
     /** @return array<array-key, mixed> */
     public static function list(mixed $value): array
     {

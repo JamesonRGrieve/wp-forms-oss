@@ -61,6 +61,9 @@ final class Sending
             return;
         }
         $this->sent = $id;
+        if (!self::open($id, $form)) {
+            return; // the page says so instead of showing the form
+        }
         $uploads = new Uploads($form, $_FILES);
         $this->answers = $uploads->names() + self::answers(wp_unslash($_POST[self::ANSWERS] ?? []));
         $currency = Forms::currency($id);
@@ -157,6 +160,9 @@ final class Sending
                 ? __('Thank you. Your payment has come in and your answers were sent.', 'wp-forms')
                 : __('Thank you. Your answers were sent. Your payment has not come in yet; some take a few days.', 'wp-forms'), true);
         }
+        if (!self::open($id, $form)) {
+            return sprintf('<div class="formbuilder__closed" id="formbuilder-%d" role="status">%s</div>', $id, $form->opening->text === '' ? '<p>' . esc_html__('This form is closed.', 'wp-forms') . '</p>' : wp_kses_post(wpautop($form->opening->text)));
+        }
         if ($this->sent !== $id && ($state === PaymentState::Failed || Stored::number($_GET[Payments::CANCELLED] ?? 0) === $id)) {
             $this->sent = $id;
             $this->failure = __('You have not paid, so nothing was ordered.', 'wp-forms');
@@ -185,6 +191,11 @@ final class Sending
         }
 
         return $markup->html();
+    }
+
+    private static function open(int $id, Form $form): bool
+    {
+        return $form->opening->open(Stored::text(current_time('Y-m-d\TH:i')), $form->opening->most > 0 ? Entries::taken($id) : 0, is_user_logged_in());
     }
 
     /** @param bool $both whether the usual words stay when the form has its own: they say whether the money came in */

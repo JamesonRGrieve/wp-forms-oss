@@ -38,7 +38,7 @@ final readonly class EditorMarkup
             $types[$type->value] = Words::type($type);
         }
         $html .= '<p>' . self::choose('[add]', __('Add a field', 'wp-forms'), ['' => '—'] + $types, '') . '</p><h2>' . esc_html__('Payment', 'wp-forms') . '</h2><p>'
-            . self::choose('[payment]', __('The total is', 'wp-forms'), ['' => __('only written down', 'wp-forms'), 'stripe' => __('paid with Stripe', 'wp-forms'), 'paypal' => __('paid with PayPal', 'wp-forms'), 'square' => __('paid with Square', 'wp-forms')], $this->form->payment) . '</p><h2>' . esc_html__('After sending', 'wp-forms') . '</h2><p>' . self::line('[button]', __('Text of the button', 'wp-forms'), $this->form->button) . '</p>' . $this->allThanks() . '<h2>' . esc_html__('Emails', 'wp-forms') . '</h2>';
+            . self::choose('[payment]', __('The total is', 'wp-forms'), ['' => __('only written down', 'wp-forms'), 'stripe' => __('paid with Stripe', 'wp-forms'), 'paypal' => __('paid with PayPal', 'wp-forms'), 'square' => __('paid with Square', 'wp-forms')], $this->form->payment) . '</p><h2>' . esc_html__('After sending', 'wp-forms') . '</h2><p>' . self::line('[button]', __('Text of the button', 'wp-forms'), $this->form->button) . '</p>' . $this->allThanks() . $this->opening() . '<h2>' . esc_html__('Emails', 'wp-forms') . '</h2>';
         foreach ($this->form->emails as $at => $email) {
             $html .= $this->email($email, $at, self::box("[emails][{$at}][delete]", __('Delete this email', 'wp-forms'), false));
         }
@@ -52,6 +52,7 @@ final readonly class EditorMarkup
         $name = "[fields][{$field->id}]";
         $chooses = in_array($field->type, self::CHOOSING, true);
         $sells = $field->type === FieldType::Product;
+        $numeric = $field->type === FieldType::Number || $field->type === FieldType::Quantity;
         $parts = [
             $field->type === FieldType::Html ? self::area("{$name}[label]", __('Text', 'wp-forms'), $field->label) : self::line("{$name}[label]", __('Label', 'wp-forms'), $field->label),
             in_array($field->type, [FieldType::Html, FieldType::Hidden, FieldType::Total], true) ? '' : self::area("{$name}[description]", __('Description', 'wp-forms'), $field->description),
@@ -61,6 +62,8 @@ final readonly class EditorMarkup
             $sells ? self::line("{$name}[price]", __('Price, when there are no choices', 'wp-forms'), $this->draft->price($field->price)) : '',
             $sells ? self::box("{$name}[own_price]", __('Visitors choose the price', 'wp-forms'), $field->ownPrice) : '',
             $sells || $field->type === FieldType::Number ? self::line("{$name}[formula]", __('Calculate it, such as {3} * 1.5, where 3 is the number of a field', 'wp-forms'), $field->formula) : '',
+            $numeric && $field->formula === '' ? self::line("{$name}[min]", __('At least', 'wp-forms'), (string) $field->min) . self::line("{$name}[max]", __('At most', 'wp-forms'), (string) $field->max) : '',
+            $field->type === FieldType::Text || $field->type === FieldType::Paragraph ? self::line("{$name}[longest]", __('At most this many characters (0 for any number)', 'wp-forms'), (string) $field->longest) : '',
             $chooses || $field->type === FieldType::Quantity ? self::choose("{$name}[product]", __('Belongs to the product', 'wp-forms'), [0 => '—'] + $this->names(static fn(Field $other): bool => $other->type === FieldType::Product), $field->product) : '',
             $field->type === FieldType::Upload ? self::line("{$name}[extensions]", __('Kinds of files, such as pdf, docx (empty for pictures and PDF)', 'wp-forms'), implode(', ', $field->extensions)) : '',
             $field->type === FieldType::Upload ? self::line("{$name}[files]", __('How many files at most', 'wp-forms'), (string) $field->files) : '',
@@ -71,6 +74,18 @@ final readonly class EditorMarkup
         ];
 
         return sprintf('<details class="postbox"><summary style="padding:1em">%d. %s (%s)</summary><div class="inside">%s</div></details>', $field->id, esc_html(wp_strip_all_tags($field->label)), esc_html(Words::type($field->type)), implode('', array_map(static fn(string $part): string => $part === '' ? '' : "<p>{$part}</p>", $parts)));
+    }
+
+    private function opening(): string
+    {
+        $opening = $this->form->opening;
+
+        return '<h2>' . esc_html__('When it can be sent', 'wp-forms') . '</h2>' . self::card([
+            self::line('[opening][opens]', __('From', 'wp-forms'), $opening->opens, 'datetime-local') . self::line('[opening][closes]', __('Until', 'wp-forms'), $opening->closes, 'datetime-local'),
+            self::line('[opening][most]', __('At most this many times altogether (0 for any number)', 'wp-forms'), (string) $opening->most),
+            self::box('[opening][members]', __('Only by people who are signed in', 'wp-forms'), $opening->members),
+            self::area('[opening][text]', __('What everybody else reads instead', 'wp-forms'), $opening->text),
+        ]);
     }
 
     /** Those there are and an empty one to fill in. */
@@ -145,9 +160,9 @@ final readonly class EditorMarkup
         return array_map(static fn(Field $field): string => "{$field->id}. {$field->label}", array_filter($this->form->fields, $wanted));
     }
 
-    private static function line(string $name, string $label, string $value): string
+    private static function line(string $name, string $label, string $value, string $kind = 'text'): string
     {
-        return sprintf('<label>%s <input type="text" name="%s" value="%s"></label> ', esc_html($label), esc_attr(self::NAME . $name), esc_textarea($value));
+        return sprintf('<label>%s <input type="%s" name="%s" value="%s"></label> ', esc_html($label), esc_attr($kind), esc_attr(self::NAME . $name), esc_textarea($value));
     }
 
     private static function area(string $name, string $label, string $value): string

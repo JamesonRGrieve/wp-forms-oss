@@ -14,6 +14,9 @@ enum Problem
     case Website;
     case Phone;
     case Number;
+    case Small;
+    case Large;
+    case Long;
     case Date;
     case Time;
     case Choice;

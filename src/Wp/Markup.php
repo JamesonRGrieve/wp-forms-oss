@@ -115,7 +115,7 @@ final readonly class Markup
             FieldType::Phone => ['tel', ' autocomplete="tel"'],
             FieldType::Website => ['url', ' placeholder="https://"'],
             FieldType::Number => ['text', ' inputmode="decimal"'],
-            FieldType::Quantity => ['number', ' min="0" step="any"'],
+            FieldType::Quantity => ['number', sprintf(' min="%s"%s step="any"', $field->min ?? 0, $field->max === null ? '' : " max=\"{$field->max}\"")],
             FieldType::Date => ['date', ''],
             FieldType::Time => ['time', ''],
             default => ['text', ''],
@@ -242,7 +242,7 @@ final readonly class Markup
 
     private function problem(Field $field): string
     {
-        return isset($this->problems[$field->id]) ? sprintf('<strong class="formbuilder__problem" id="%s-problem">%s</strong>', $this->name($field, 0), esc_html(Words::problem($this->problems[$field->id]))) : '';
+        return isset($this->problems[$field->id]) ? sprintf('<strong class="formbuilder__problem" id="%s-problem">%s</strong>', $this->name($field, 0), esc_html(Words::problem($this->problems[$field->id], $field))) : '';
     }
 
     private function answer(Field $field, int $at): string

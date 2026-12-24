@@ -7,6 +7,8 @@ declare(strict_types=1);
 namespace FormBuilder\Tests\Unit\Wp;
 
 use FormBuilder\Entry;
+use FormBuilder\Payment;
+use FormBuilder\PaymentState;
 use FormBuilder\Wp\Entries;
 
 final class EntriesTest extends WordPressTestCase
@@ -22,6 +24,15 @@ final class EntriesTest extends WordPressTestCase
         self::assertSame([501, [1 => ['label' => 'Who', 'answers' => ['Zoë "Z" \\ Lee']]], 1500, 'CAD'], [$entry->form, $entry->answers, $entry->total, $entry->currency]);
         self::assertEqualsWithDelta(time(), strtotime($entry->sent . ' UTC'), 60.0);
         self::assertNull(Entries::of(501)[0]->total);
+    }
+
+    public function testWhoeverDidNotPayTakesNoPlace(): void
+    {
+        foreach ([null, PaymentState::Open, PaymentState::Paid, PaymentState::Failed] as $state) {
+            Entries::add(new Entry(504, [], payment: $state === null ? null : new Payment('stripe', 'cs_1', $state)));
+        }
+
+        self::assertSame([4, 3], [Entries::count(504), Entries::taken(504)]);
     }
 
     public function testSaysWhenItCouldNotBeStored(): void

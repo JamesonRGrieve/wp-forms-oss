@@ -78,6 +78,14 @@ final class Entries
         return Stored::number($wpdb->get_var(Stored::text($wpdb->prepare('SELECT COUNT(*) FROM %i WHERE form = %d', self::table(), $form))));
     }
 
+    /** How many count towards the most a form takes. Whoever didn't pay leaves their place to somebody else. */
+    public static function taken(int $form): int
+    {
+        $wpdb = self::database();
+
+        return Stored::number($wpdb->get_var(Stored::text($wpdb->prepare('SELECT COUNT(*) FROM %i WHERE form = %d AND payment <> %s', self::table(), $form, PaymentState::Failed->value))));
+    }
+
     /** Notes how many emails about it couldn't be sent. */
     public static function unsent(int $id, int $count): void
     {

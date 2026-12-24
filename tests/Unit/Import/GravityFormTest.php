@@ -11,6 +11,7 @@ use FormBuilder\FieldType;
 use FormBuilder\Form;
 use FormBuilder\Import\GravityForm;
 use FormBuilder\Import\Loss;
+use FormBuilder\Opening;
 use FormBuilder\Order;
 use FormBuilder\Visibility;
 use PHPUnit\Framework\Attributes\TestWith;
@@ -88,7 +89,7 @@ final class GravityFormTest extends TestCase
     #[TestWith([['type' => 'signature', 'label' => ''], Loss::Field, 'signature 1'])]
     #[TestWith([['type' => 'product', 'inputType' => 'hiddenproduct'], Loss::Shown, 'The one'])]
     #[TestWith([['type' => 'radio', 'enableOtherChoice' => true], Loss::Other, 'The one'])]
-    #[TestWith([['type' => 'number', 'rangeMin' => '10'], Loss::Limit, 'The one'])]
+    #[TestWith([['type' => 'list', 'maxRows' => '4'], Loss::Limit, 'The one'])]
     #[TestWith([['type' => 'text', 'defaultValue' => '{user:email}'], Loss::Tag, 'The one: {user:email}'])]
     #[TestWith([['type' => 'text', 'conditionalLogic' => ['rules' => [['fieldId' => '9', 'operator' => 'is', 'value' => 'x']]]], Loss::Condition, 'The one'])]
     #[TestWith([['type' => 'number', 'enableCalculation' => true, 'calculationFormula' => '1 / 3', 'calculationRounding' => '2'], Loss::Rounding, 'The one'])]
@@ -184,10 +185,24 @@ final class GravityFormTest extends TestCase
 
     public function testSettings(): void
     {
-        $form = self::read(['title' => 'F', 'limitEntries' => true, 'requireLogin' => '1', 'save' => ['enabled' => true], 'button' => ['conditionalLogic' => ['rules' => []]]], $lost, ['gravityformsmailchimp', 'gravityformsstripe']);
+        $form = self::read(['title' => 'F', 'limitEntries' => true, 'limitEntriesPeriod' => 'day', 'scheduleForm' => true, 'scheduleStart' => 'soon', 'save' => ['enabled' => true], 'button' => ['conditionalLogic' => ['rules' => []]]], $lost, ['gravityformsmailchimp', 'gravityformsstripe']);
 
         self::assertSame('stripe', $form->payment);
-        self::assertSame([Loss::Closing, Loss::SignedIn, Loss::Later, Loss::Condition, Loss::Payment], array_column($lost, 'loss'));
+        self::assertSame([Loss::Later, Loss::Condition, Loss::Closing, Loss::Closing, Loss::Payment], array_column($lost, 'loss'));
+        self::assertSame(['', 0], [$form->opening->opens, $form->opening->most]);
+    }
+
+    public function testLimitsAndClosing(): void
+    {
+        $form = self::read([
+            'fields' => [['id' => 1, 'type' => 'number', 'rangeMin' => '0', 'rangeMax' => '80'], ['id' => 2, 'type' => 'text', 'maxLength' => '20']],
+            'limitEntries' => true, 'limitEntriesCount' => '50', 'limitEntriesMessage' => 'Full.', 'requireLogin' => '1',
+            'scheduleForm' => true, 'scheduleStart' => '01/31/2027', 'scheduleStartHour' => '6', 'scheduleStartMinute' => '5', 'scheduleStartAmpm' => 'pm', 'scheduleEnd' => '02/28/2027',
+        ], $lost);
+
+        self::assertSame([], $lost);
+        self::assertSame([0.0, 80.0, 20], [$form->fields[1]->min, $form->fields[1]->max, $form->fields[2]->longest]);
+        self::assertEquals(new Opening('2027-01-31T18:05', '2027-02-28T00:00', 50, true, 'Full.'), $form->opening);
     }
 
     /**

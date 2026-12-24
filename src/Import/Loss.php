@@ -20,7 +20,6 @@ enum Loss: string
     case Email = 'email';
     case Tag = 'tag';
     case Closing = 'closing';
-    case SignedIn = 'signed_in';
     case Later = 'later';
     case Payment = 'payment';
 }

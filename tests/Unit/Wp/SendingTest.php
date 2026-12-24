@@ -89,6 +89,24 @@ final class SendingTest extends WordPressTestCase
         self::assertStringNotContainsString('Your answers were sent', $html);
     }
 
+    public function testAClosedForm(): void
+    {
+        $id = Forms::save(0, 'Contact', ['fields' => self::FIELDS, 'opening' => ['most' => 1]]);
+        self::assertStringContainsString('formbuilder_sent', self::send($id, [1 => ['Ann']]));
+
+        self::assertSame(['', 1], [self::send($id, [1 => ['Bob']]), Entries::count($id)]);
+        self::assertStringContainsString('This form is closed.', do_shortcode("[formbuilder id={$id}]"));
+        $_GET['formbuilder_sent'] = (string) $id;
+        self::assertStringContainsString('Thank you.', do_shortcode("[formbuilder id={$id}]"), 'the last one is still thanked');
+        $_GET = [];
+
+        Forms::save($id, 'Contact', ['fields' => self::FIELDS, 'opening' => ['members' => true, 'text' => 'Please <em>sign in</em>.']]);
+        self::assertStringContainsString('<p>Please <em>sign in</em>.</p>', do_shortcode("[formbuilder id={$id}]"));
+        wp_set_current_user(1);
+        self::assertStringContainsString('<form', do_shortcode("[formbuilder id={$id}]"));
+        wp_set_current_user(0);
+    }
+
     public function testWhatIsFilledInBeforehand(): void
     {
         $id = Forms::add('Contact', [['id' => 1, 'type' => 'text', 'preset' => 'Canada']]);

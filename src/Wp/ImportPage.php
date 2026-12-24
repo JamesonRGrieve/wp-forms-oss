@@ -49,8 +49,11 @@ final class ImportPage
     /** What is there now, what is left to do and what has to be looked at. */
     private static function brought(int $form): string
     {
+        $here = Entries::count($form);
         $left = GravityTables::there() ? GravityImport::left($form) : 0;
         $html = sprintf('<p><a href="%s">%s</a></p>', esc_url(EditorPage::address($form)), esc_html(sprintf(/* translators: %s: the title of a form */ __('“%s” is here', 'wp-forms'), get_the_title($form))));
+        /* translators: %s: a number of entries */
+        $html .= $here === 0 ? '' : '<p>' . esc_html(sprintf(_n('%s entry is here.', '%s entries are here.', $here, 'wp-forms'), number_format_i18n($here))) . '</p>';
         if ($left > 0) {
             /* translators: %s: a number of entries */
             $html .= self::button(['form' => $form], sprintf(_n('Bring %s entry over', 'Bring %s entries over', $left, 'wp-forms'), number_format_i18n($left)));
@@ -111,8 +114,7 @@ final class ImportPage
             Loss::Price => __('A price below zero became zero:', 'wp-forms'),
             Loss::Email => __('This email was left out, because it was turned off or goes out at another time:', 'wp-forms'),
             Loss::Tag => __('This can\'t be filled in here and was left out:', 'wp-forms'),
-            Loss::Closing => __('The form no longer closes by itself, by date or number:', 'wp-forms'),
-            Loss::SignedIn => __('People no longer have to sign in for this form:', 'wp-forms'),
+            Loss::Closing => __('The form no longer closes by itself, because the date or the number for each day, week or month can\'t be used here:', 'wp-forms'),
             Loss::Later => __('Visitors can no longer save this form and go on later:', 'wp-forms'),
             Loss::Payment => __('Enter the keys under Settings. Payments that repeat, and discounts, were left out:', 'wp-forms'),
         };

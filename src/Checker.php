@@ -30,6 +30,12 @@ final readonly class Checker
             return $field->required ? Problem::Missing : null;
         }
 
+        return self::kind($field, $filled) ?? self::limit($field, $filled[0]);
+    }
+
+    /** @param non-empty-list<string> $filled */
+    private static function kind(Field $field, array $filled): ?Problem
+    {
         return match ($field->type) {
             FieldType::Email => filter_var($filled[0], FILTER_VALIDATE_EMAIL) === false ? Problem::Email : null,
             FieldType::Website => preg_match('/^https?:\/\//i', $filled[0]) !== 1 || filter_var($filled[0], FILTER_VALIDATE_URL) === false ? Problem::Website : null,
@@ -41,6 +47,19 @@ final readonly class Checker
             FieldType::Dropdown, FieldType::Radio => count($filled) === 1 && self::offered($field, $filled) ? null : Problem::Choice,
             FieldType::Product => self::product($field, $filled),
             FieldType::Checkboxes => self::offered($field, $filled) ? null : Problem::Choice,
+            default => null,
+        };
+    }
+
+    /** Nobody can do anything about a number that was calculated. */
+    private static function limit(Field $field, string $answer): ?Problem
+    {
+        $number = in_array($field->type, [FieldType::Number, FieldType::Quantity], true) && $field->formula === '' ? (float) $answer : null;
+
+        return match (true) {
+            $number !== null && $field->min !== null && $number < $field->min => Problem::Small,
+            $number !== null && $field->max !== null && $number > $field->max => Problem::Large,
+            $field->longest > 0 && in_array($field->type, [FieldType::Text, FieldType::Paragraph], true) && mb_strlen($answer) > $field->longest => Problem::Long,
             default => null,
         };
     }

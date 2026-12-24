@@ -43,6 +43,7 @@ final readonly class Draft
 
         return ['fields' => $sorted, 'last' => $last] + (isset($sent['emails']) ? ['emails' => self::several($stored['emails'] ?? [], $sent['emails'], self::email(...))] : [])
             + (isset($sent['thanks']) ? ['thanks' => self::several($stored['thanks'] ?? [], $sent['thanks'], self::thanks(...))] : [])
+            + (isset($sent['opening']) ? ['opening' => self::opening(Stored::list($sent['opening'])) + Stored::list($stored['opening'] ?? [])] : [])
             + (isset($sent['button']) ? ['button' => self::text($sent, 'button')] : [])
             + (isset($sent['payment']) ? ['payment' => Stored::text($sent['payment'])] : []) + $stored;
     }
@@ -83,6 +84,9 @@ final readonly class Draft
             'description' => self::text($change, 'description'),
             'preset' => self::text($change, 'preset'),
             'formula' => self::text($change, 'formula'),
+            'min' => self::limit($change, 'min'),
+            'max' => self::limit($change, 'max'),
+            'longest' => isset($change['longest']) ? Stored::number($change['longest']) : null,
             'required' => self::ticked($change, 'required'),
             'own_price' => self::ticked($change, 'own_price'),
             'product' => isset($change['product']) ? Stored::number($change['product']) : null,
@@ -175,6 +179,32 @@ final readonly class Draft
             'match' => $read->all ? 'all' : 'any',
             'rules' => array_map(static fn(Rule $rule): array => ['field' => $rule->field, 'operator' => $rule->operator->value, 'value' => $rule->value], $read->rules),
         ];
+    }
+
+    /**
+     * @param array<array-key, mixed> $change
+     *
+     * @return array<string, mixed>
+     */
+    private static function opening(array $change): array
+    {
+        return array_filter([
+            'opens' => isset($change['opens']) ? Opening::time($change['opens']) : null,
+            'closes' => isset($change['closes']) ? Opening::time($change['closes']) : null,
+            'most' => isset($change['most']) ? Stored::number($change['most']) : null,
+            'members' => self::ticked($change, 'members'),
+            'text' => self::text($change, 'text'),
+        ], static fn(mixed $value): bool => $value !== null);
+    }
+
+    /**
+     * An empty text takes a limit away; null leaves it as it was.
+     *
+     * @param array<array-key, mixed> $change
+     */
+    private static function limit(array $change, string $name): float|string|null
+    {
+        return isset($change[$name]) ? Stored::decimal(trim(Stored::text($change[$name]))) ?? '' : null;
     }
 
     /** @param array<array-key, mixed> $change */

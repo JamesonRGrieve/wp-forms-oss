@@ -26,6 +26,7 @@ final class MarkupTest extends WordPressTestCase
         yield 'website' => [['type' => 'website'], [], 'type="url"'];
         yield 'number' => [['type' => 'number'], [], 'inputmode="decimal"'];
         yield 'quantity' => [['type' => 'quantity'], ['2'], '<input type="number" value="2"'];
+        yield 'quantity with limits' => [['type' => 'quantity', 'min' => 2, 'max' => 8.5], [], ' min="2" max="8.5" step="any"'];
         yield 'date' => [['type' => 'date'], [], 'type="date"'];
         yield 'time' => [['type' => 'time'], [], 'type="time"'];
         yield 'hidden' => [['type' => 'hidden'], [], '<input type="hidden"'];
@@ -91,6 +92,9 @@ final class MarkupTest extends WordPressTestCase
             'columns' => [],
             'description' => '',
             'preset' => '',
+            'min' => null,
+            'max' => null,
+            'longest' => 0,
         ], Stored::list($sent['fields'])[1]);
         self::assertStringNotContainsString('data-formbuilder=', self::html([['id' => 1, 'type' => 'text']], []));
     }

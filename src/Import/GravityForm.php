@@ -76,6 +76,7 @@ final class GravityForm
             'emails' => $this->emails(),
             'thanks' => $this->thanks(),
             'button' => Stored::text(Stored::list($this->gravity['button'] ?? [])['text'] ?? ''),
+            'opening' => $this->opening(),
             'payment' => $this->payment($payments),
         ], 'lost' => $this->lost];
     }
@@ -147,7 +148,7 @@ final class GravityForm
         if (($field['enableOtherChoice'] ?? false) === true) {
             $this->lose(Loss::Other, $label);
         }
-        $limits = array_filter(['rangeMin', 'rangeMax', 'maxLength', 'maxRows', 'inputMaskValue', 'choiceLimitNumber'], static fn(string $limit): bool => !in_array($field[$limit] ?? '', ['', null, false, 0, '0'], true));
+        $limits = array_filter(['maxRows', 'inputMaskValue', 'choiceLimitNumber'], static fn(string $limit): bool => !in_array($field[$limit] ?? '', ['', null, false, 0, '0'], true));
         if ($limits !== []) {
             $this->lose(Loss::Limit, $label);
         }
@@ -171,10 +172,13 @@ final class GravityForm
             'price' => $type === FieldType::Product && $choices === [] ? $this->price($field['basePrice'] ?? '', $label) : 0,
             'own_price' => $type === FieldType::Product && $input === 'price',
             'product' => in_array($field['type'] ?? '', ['quantity', 'option'], true) ? Stored::number($field['productField'] ?? 0) : 0,
+            'min' => self::calculated($field) ? null : Stored::decimal($field['rangeMin'] ?? null),
+            'max' => self::calculated($field) ? null : Stored::decimal($field['rangeMax'] ?? null),
+            'longest' => Stored::number($field['maxLength'] ?? 0),
             'columns' => $type === FieldType::Rows && ($field['enableColumns'] ?? false) === true ? array_column($this->choices($field), 'text') : [],
             'extensions' => $type === FieldType::Upload ? preg_split('/[^a-z0-9]+/', strtolower(Stored::text($field['allowedExtensions'] ?? '')), flags: PREG_SPLIT_NO_EMPTY) : [],
             'files' => $type !== FieldType::Upload || ($field['multipleFiles'] ?? false) !== true ? 1 : (Stored::number($field['maxFiles'] ?? 0) ?: 10),
-        ], static fn(mixed $value): bool => !in_array($value, ['', 0, false, []], true));
+        ], static fn(mixed $value): bool => !in_array($value, ['', 0, false, [], null], true));
     }
 
     /**
@@ -452,13 +456,52 @@ final class GravityForm
         }, $text);
     }
 
+    /** @return array<string, mixed> */
+    private function opening(): array
+    {
+        $is = fn(string $name): bool => in_array($this->gravity[$name] ?? false, [true, 1, '1'], true);
+        $text = fn(string $name): string => Stored::text($this->gravity[$name] ?? '');
+        $counts = $is('limitEntries');
+        if ($counts && $text('limitEntriesPeriod') !== '') {
+            $this->lose(Loss::Closing, $this->title());
+            $counts = false; // so many a day isn't so many altogether
+        }
+        $said = array_filter([$is('scheduleForm') ? $text('scheduleMessage') : '', $counts ? $text('limitEntriesMessage') : '', $is('requireLogin') ? $text('requireLoginMessage') : ''], static fn(string $message): bool => $message !== '');
+
+        return [
+            'opens' => $is('scheduleForm') ? $this->moment('scheduleStart') : '',
+            'closes' => $is('scheduleForm') ? $this->moment('scheduleEnd') : '',
+            'most' => $counts ? Stored::number($this->gravity['limitEntriesCount'] ?? 0) : 0,
+            'members' => $is('requireLogin'),
+            'text' => array_values($said)[0] ?? '',
+        ];
+    }
+
+    /** `01/31/2027`, `6`, `00` and `pm`, each in a place of its own. */
+    private function moment(string $name): string
+    {
+        $part = fn(string $part): string => Stored::text($this->gravity[$name . $part] ?? '');
+        if ($part('') === '') {
+            return '';
+        }
+        $written = sprintf('%s %d:%02d %s', $part(''), Stored::number($part('Hour')) ?: 12, Stored::number($part('Minute')), $part('Ampm') === 'pm' ? 'pm' : 'am');
+        $moment = \DateTimeImmutable::createFromFormat('m/d/Y g:i a', $written);
+        if ($moment === false) {
+            $this->lose(Loss::Closing, "{$this->title()}: {$written}");
+        }
+
+        return $moment === false ? '' : $moment->format('Y-m-d\TH:i');
+    }
+
+    private function title(): string
+    {
+        return Stored::text($this->gravity['title'] ?? '');
+    }
+
     private function settings(): void
     {
         $button = Stored::list(Stored::list($this->gravity['button'] ?? [])['conditionalLogic'] ?? []);
-        $is = fn(string $name): bool => in_array($this->gravity[$name] ?? false, [true, 1, '1'], true);
         foreach ([
-            [Loss::Closing, $is('limitEntries') || $is('scheduleForm')],
-            [Loss::SignedIn, $is('requireLogin')],
             [Loss::Later, in_array(Stored::list($this->gravity['save'] ?? [])['enabled'] ?? false, [true, 1, '1'], true)],
             [Loss::Condition, $button !== []],
         ] as [$loss, $there]) {

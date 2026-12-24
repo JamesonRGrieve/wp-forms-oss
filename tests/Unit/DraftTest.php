@@ -9,6 +9,7 @@ namespace FormBuilder\Tests\Unit;
 use FormBuilder\Choice;
 use FormBuilder\Currency;
 use FormBuilder\Draft;
+use FormBuilder\Form;
 use FormBuilder\Stored;
 use PHPUnit\Framework\TestCase;
 
@@ -67,6 +68,21 @@ final class DraftTest extends TestCase
 
         self::assertSame('Order', $form['button'] ?? '');
         self::assertEquals([['text' => 'New', 'from_later' => 'x'], ['address' => 'https://example.com']], $form['thanks'] ?? []);
+    }
+
+    public function testLimits(): void
+    {
+        $form = self::draft()->of(['fields' => [['id' => 1, 'type' => 'number', 'min' => 1.0, 'max' => 5.0], ['id' => 2, 'type' => 'text']]], ['fields' => [1 => ['min' => ' ', 'max' => '7.5'], 2 => ['longest' => '20']]]);
+
+        self::assertEquals([['id' => 1, 'type' => 'number', 'min' => '', 'max' => 7.5], ['id' => 2, 'type' => 'text', 'longest' => 20]], $form['fields']);
+        self::assertNull(Form::read($form)->fields[1]->min);
+    }
+
+    public function testWhenItCanBeSent(): void
+    {
+        $form = self::draft()->of(['opening' => ['most' => 3, 'from_later' => 'x']], ['opening' => ['opens' => '2027-01-31T18:00', 'closes' => 'soon', 'members' => '1', 'text' => ' Later ']]);
+
+        self::assertEquals(['opens' => '2027-01-31T18:00', 'closes' => '', 'members' => true, 'text' => 'Later', 'most' => 3, 'from_later' => 'x'], $form['opening'] ?? []);
     }
 
     public function testMovesDeletesAndAdds(): void

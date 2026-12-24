@@ -14,8 +14,9 @@ final readonly class Form
      * @param string $payment who takes the money; empty when the total is only written down
      * @param list<Thanks> $thanks
      * @param string $button what the button says; empty for the usual
+     * @param Opening $opening when and for whom it can be sent
      */
-    private function __construct(public string $title, public array $fields, public array $emails, public string $payment, public array $thanks, public string $button) {}
+    private function __construct(public string $title, public array $fields, public array $emails, public string $payment, public array $thanks, public string $button, public Opening $opening) {}
 
     public static function read(mixed $stored): self
     {
@@ -30,7 +31,7 @@ final readonly class Form
         // A form that says nothing about emails tells the administrator. An empty list means none.
         $emails = array_map(Email::read(...), array_values(Stored::list($stored['emails'] ?? [[]])));
 
-        return new self(Stored::text($stored['title'] ?? ''), $fields, $emails, Stored::text($stored['payment'] ?? ''), array_map(Thanks::read(...), array_values(Stored::list($stored['thanks'] ?? []))), Stored::text($stored['button'] ?? ''));
+        return new self(Stored::text($stored['title'] ?? ''), $fields, $emails, Stored::text($stored['payment'] ?? ''), array_map(Thanks::read(...), array_values(Stored::list($stored['thanks'] ?? []))), Stored::text($stored['button'] ?? ''), Opening::read($stored['opening'] ?? []));
     }
 
     /** @return array<int, list<string>> what is filled in before the visitor does anything, by the id of the field */
