@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # The plugin has no Python of its own. This file pins the tools that check the ratchet engine in tools/.
 [project]
-name = "wp-forms"
+name = "wp-forms-oss"
 version = "0.0.1"
-description = "The gate's tools for wp-forms"
+description = "The gate's tools for wp-forms-oss"
 license = "AGPL-3.0-or-later"
 requires-python = ">=3.13"
 dependencies = []

@@ -60,7 +60,7 @@ final class Emails
             $lines[] = "{$answer['label']}:\n" . Words::answers($answer['answers']);
         }
         if ($email->answers && $entry->total !== null) {
-            $lines[] = __('Total', 'wp-forms') . ":\n" . Words::money($entry->total, $entry->currency);
+            $lines[] = __('Total', 'wp-forms-oss') . ":\n" . Words::money($entry->total, $entry->currency);
         }
 
         return implode("\n\n", $lines);

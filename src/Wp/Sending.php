@@ -84,12 +84,12 @@ final class Sending
             return;
         }
         if ($visibility->order->total() === null) {
-            $this->failure = __('The price could not be worked out, so nothing was sent. Please contact us.', 'wp-forms');
+            $this->failure = __('The price could not be worked out, so nothing was sent. Please contact us.', 'wp-forms-oss');
 
             return;
         }
         if (!Turnstile::passed(Settings::read())) {
-            $this->failure = __('We could not check that you are a person, so nothing was sent. Please try again.', 'wp-forms');
+            $this->failure = __('We could not check that you are a person, so nothing was sent. Please try again.', 'wp-forms-oss');
 
             return;
         }
@@ -97,7 +97,7 @@ final class Sending
         if (Stored::text($_POST[self::TRAP] ?? '') === '') {
             $entry = self::keep($id, $form, $visibility, $currency, $uploads);
             if ($entry === null) {
-                $this->failure = __('Your answers could not be saved. Please try again.', 'wp-forms');
+                $this->failure = __('Your answers could not be saved. Please try again.', 'wp-forms-oss');
 
                 return;
             }
@@ -123,7 +123,7 @@ final class Sending
     {
         $key = Stored::text($_POST[self::TRAP] ?? '') === '' && Turnstile::passed(Settings::read()) ? Saved::keep($id, $this->answers, self::key()) : '';
         if ($key === '') {
-            $this->failure = __('Your answers could not be saved. Please try again.', 'wp-forms');
+            $this->failure = __('Your answers could not be saved. Please try again.', 'wp-forms-oss');
 
             return;
         }
@@ -151,7 +151,7 @@ final class Sending
         $address = Payments::start($form->payment, $form->title, $entry, $letters, array_values(array_filter($emails, static fn(string $email): bool => $email !== ''))[0] ?? '', $page, $form->every);
         if ($address === null) {
             Entries::delete($entry->id);
-            $this->failure = __('The payment could not be started, so nothing was sent. Please try again or contact us.', 'wp-forms');
+            $this->failure = __('The payment could not be started, so nothing was sent. Please try again or contact us.', 'wp-forms-oss');
 
             return;
         }
@@ -185,25 +185,25 @@ final class Sending
             return '';
         }
         if (Stored::number($_GET[self::THANKS] ?? 0) === $id) {
-            return self::thanks($form, $id, __('Thank you. Your answers were sent.', 'wp-forms'), false);
+            return self::thanks($form, $id, __('Thank you. Your answers were sent.', 'wp-forms-oss'), false);
         }
 
         $state = $this->returned?->form === $id ? $this->returned->payment?->state : null;
         if ($state === PaymentState::Paid || $state === PaymentState::Open) {
             return self::thanks($form, $id, $state === PaymentState::Paid
-                ? __('Thank you. Your payment has come in and your answers were sent.', 'wp-forms')
-                : __('Thank you. Your answers were sent. Your payment has not come in yet; some take a few days.', 'wp-forms'), true);
+                ? __('Thank you. Your payment has come in and your answers were sent.', 'wp-forms-oss')
+                : __('Thank you. Your answers were sent. Your payment has not come in yet; some take a few days.', 'wp-forms-oss'), true);
         }
         if (!self::open($id, $form)) {
-            return sprintf('<div class="formbuilder__closed" id="formbuilder-%d" role="status">%s</div>', $id, $form->opening->text === '' ? '<p>' . esc_html__('This form is closed.', 'wp-forms') . '</p>' : wp_kses_post(wpautop($form->opening->text)));
+            return sprintf('<div class="formbuilder__closed" id="formbuilder-%d" role="status">%s</div>', $id, $form->opening->text === '' ? '<p>' . esc_html__('This form is closed.', 'wp-forms-oss') . '</p>' : wp_kses_post(wpautop($form->opening->text)));
         }
         if ($this->sent !== $id && ($state === PaymentState::Failed || Stored::number($_GET[Payments::CANCELLED] ?? 0) === $id)) {
             $this->sent = $id;
-            $this->failure = __('You have not paid, so nothing was ordered.', 'wp-forms');
+            $this->failure = __('You have not paid, so nothing was ordered.', 'wp-forms-oss');
         }
         if ($form->takesFiles() && self::cutOff()) {
             $this->sent = $id;
-            $this->failure = __('Your files are too large together, so nothing was sent. Please send fewer or smaller ones.', 'wp-forms');
+            $this->failure = __('Your files are too large together, so nothing was sent. Please send fewer or smaller ones.', 'wp-forms-oss');
         }
         $currency = Forms::currency($id);
         $settings = Settings::read();
@@ -213,7 +213,7 @@ final class Sending
         $markup = match (true) {
             $this->sent === $id => new Markup($id, $form, $currency, $this->answers, $this->problems, $this->failure, $siteKey),
             $saved !== null => new Markup($id, $form, $currency, $saved, siteKey: $siteKey),
-            default => new Markup($id, $form, $currency, $form->presets(), failure: $mine ? __('What you saved is not kept any more. Please start again.', 'wp-forms') : '', siteKey: $siteKey),
+            default => new Markup($id, $form, $currency, $form->presets(), failure: $mine ? __('What you saved is not kept any more. Please start again.', 'wp-forms-oss') : '', siteKey: $siteKey),
         };
         if ($markup->follows()) {
             Scripts::add('formbuilder', 'forms.js');
@@ -239,9 +239,9 @@ final class Sending
         return sprintf(
             '<div class="formbuilder__saved" role="status"><p><label>%s<br><input type="text" readonly value="%s" style="width:100%%;box-sizing:border-box"></label></p>%s</div>',
             /* translators: %d: a number of days */
-            esc_html(sprintf(__('Your answers are saved for %d days, but not sent yet. Keep this address to go on later. Whoever has it can read them.', 'wp-forms'), Saved::DAYS)),
+            esc_html(sprintf(__('Your answers are saved for %d days, but not sent yet. Keep this address to go on later. Whoever has it can read them.', 'wp-forms-oss'), Saved::DAYS)),
             esc_attr(remove_query_arg([Payments::PAID, Payments::CANCELLED], self::page())),
-            $form->takesFiles() ? '<p>' . esc_html__('Files are not saved. Please choose them at the end.', 'wp-forms') . '</p>' : '',
+            $form->takesFiles() ? '<p>' . esc_html__('Files are not saved. Please choose them at the end.', 'wp-forms-oss') . '</p>' : '',
         );
     }
 

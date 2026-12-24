@@ -32,7 +32,7 @@ final class GravityImport
         $page = static fn(int $id): string => $id === 0 ? '' : Stored::text(get_permalink($id));
         $read = (new GravityForm($gravity, Forms::currency(0), $page))->read($from === 0 ? [] : GravityTables::addOns($from));
         $title = Stored::text($read['form']['title']);
-        $id = Forms::save(0, $title === '' ? __('Form', 'wp-forms') : $title, $read['form']);
+        $id = Forms::save(0, $title === '' ? __('Form', 'wp-forms-oss') : $title, $read['form']);
         if ($id > 0) {
             update_post_meta($id, self::LOST, array_map(static fn(array $lost): array => [$lost['loss']->value, addslashes($lost['about'])], $read['lost']));
             if ($from > 0) {

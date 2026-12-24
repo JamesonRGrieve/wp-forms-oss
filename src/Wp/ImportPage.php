@@ -21,28 +21,28 @@ final class ImportPage
     public static function register(): void
     {
         add_action('admin_menu', static function (): void {
-            add_submenu_page(EntriesPage::PAGE, __('Bring forms over', 'wp-forms'), __('Bring forms over', 'wp-forms'), 'manage_options', self::PAGE, self::show(...));
+            add_submenu_page(EntriesPage::PAGE, __('Bring forms over', 'wp-forms-oss'), __('Bring forms over', 'wp-forms-oss'), 'manage_options', self::PAGE, self::show(...));
         }, 12);
         add_action('admin_post_' . self::BRING, self::bring(...));
     }
 
     private static function show(): void
     {
-        echo '<div class="wrap"><h1>' . esc_html__('Bring forms over from Gravity Forms', 'wp-forms') . '</h1>';
+        echo '<div class="wrap"><h1>' . esc_html__('Bring forms over from Gravity Forms', 'wp-forms-oss') . '</h1>';
         if (isset($_GET['failed'])) {
-            wp_admin_notice(esc_html__('Nothing was brought over: there is no form of Gravity Forms in it.', 'wp-forms'), ['type' => 'error']);
+            wp_admin_notice(esc_html__('Nothing was brought over: there is no form of Gravity Forms in it.', 'wp-forms-oss'), ['type' => 'error']);
         }
-        echo '<p>' . esc_html__('Nothing is changed in Gravity Forms. Once you turn it off, the pages that show its forms show these instead.', 'wp-forms') . '</p>';
+        echo '<p>' . esc_html__('Nothing is changed in Gravity Forms. Once you turn it off, the pages that show its forms show these instead.', 'wp-forms-oss') . '</p>';
         $forms = GravityImport::forms();
         if (GravityTables::there()) {
             echo '<table class="widefat striped"><tbody>';
             foreach (GravityTables::titles() as $from => $title) {
-                echo '<tr><td><strong>' . esc_html($title) . '</strong></td><td>', isset($forms[$from]) ? self::brought($forms[$from]) : self::button(['gravity' => $from], __('Bring this form over', 'wp-forms')), '</td></tr>';
+                echo '<tr><td><strong>' . esc_html($title) . '</strong></td><td>', isset($forms[$from]) ? self::brought($forms[$from]) : self::button(['gravity' => $from], __('Bring this form over', 'wp-forms-oss')), '</td></tr>';
             }
             echo '</tbody></table>';
         }
-        echo '<h2>' . esc_html__('From another site', 'wp-forms') . '</h2><p>' . esc_html__('Choose the file you get there under Forms → Import/Export. It has the forms, without what was sent.', 'wp-forms') . '</p>';
-        echo self::button([], __('Bring these forms over', 'wp-forms'), '<input type="file" name="' . self::FILE . '" accept=".json" required> ');
+        echo '<h2>' . esc_html__('From another site', 'wp-forms-oss') . '</h2><p>' . esc_html__('Choose the file you get there under Forms → Import/Export. It has the forms, without what was sent.', 'wp-forms-oss') . '</p>';
+        echo self::button([], __('Bring these forms over', 'wp-forms-oss'), '<input type="file" name="' . self::FILE . '" accept=".json" required> ');
         echo implode('', array_map(self::brought(...), GravityImport::files())), '</div>';
     }
 
@@ -51,16 +51,16 @@ final class ImportPage
     {
         $here = Entries::count($form);
         $left = GravityTables::there() ? GravityImport::left($form) : 0;
-        $html = sprintf('<p><a href="%s">%s</a></p>', esc_url(EditorPage::address($form)), esc_html(sprintf(/* translators: %s: the title of a form */ __('“%s” is here', 'wp-forms'), get_the_title($form))));
+        $html = sprintf('<p><a href="%s">%s</a></p>', esc_url(EditorPage::address($form)), esc_html(sprintf(/* translators: %s: the title of a form */ __('“%s” is here', 'wp-forms-oss'), get_the_title($form))));
         /* translators: %s: a number of entries */
-        $html .= $here === 0 ? '' : '<p>' . esc_html(sprintf(_n('%s entry is here.', '%s entries are here.', $here, 'wp-forms'), number_format_i18n($here))) . '</p>';
+        $html .= $here === 0 ? '' : '<p>' . esc_html(sprintf(_n('%s entry is here.', '%s entries are here.', $here, 'wp-forms-oss'), number_format_i18n($here))) . '</p>';
         if ($left > 0) {
             /* translators: %s: a number of entries */
-            $html .= self::button(['form' => $form], sprintf(_n('Bring %s entry over', 'Bring %s entries over', $left, 'wp-forms'), number_format_i18n($left)));
+            $html .= self::button(['form' => $form], sprintf(_n('Bring %s entry over', 'Bring %s entries over', $left, 'wp-forms-oss'), number_format_i18n($left)));
         }
         $lost = array_map(static fn(array $lost): string => '<li>' . esc_html(self::words($lost['loss'])) . ' <em>' . esc_html($lost['about']) . '</em></li>', GravityImport::lost($form));
 
-        return $html . ($lost === [] ? '' : '<p>' . esc_html__('Please look at these:', 'wp-forms') . '</p><ul style="list-style:disc;padding-left:2em">' . implode('', $lost) . '</ul>');
+        return $html . ($lost === [] ? '' : '<p>' . esc_html__('Please look at these:', 'wp-forms-oss') . '</p><ul style="list-style:disc;padding-left:2em">' . implode('', $lost) . '</ul>');
     }
 
     /** @param array<string, int> $sent */
@@ -104,18 +104,18 @@ final class ImportPage
     public static function words(Loss $loss): string
     {
         return match ($loss) {
-            Loss::Field => __('There is no such field here, so it was left out:', 'wp-forms'),
-            Loss::Shown => __('Visitors can now see this product:', 'wp-forms'),
-            Loss::Limit => __('The limits for this answer were left out:', 'wp-forms'),
-            Loss::Formula => __('This can\'t be calculated here. The form can\'t be sent until you change it, if it is a price:', 'wp-forms'),
-            Loss::Rounding => __('This result isn\'t rounded any more:', 'wp-forms'),
-            Loss::Condition => __('A condition was left out here:', 'wp-forms'),
-            Loss::Price => __('A price below zero became zero:', 'wp-forms'),
-            Loss::Coupon => __('Enter the codes again under Payment in the form. Until then none can be used here:', 'wp-forms'),
-            Loss::Email => __('This email was left out, because it was turned off or goes out at another time:', 'wp-forms'),
-            Loss::Tag => __('This can\'t be filled in here and was left out:', 'wp-forms'),
-            Loss::Closing => __('The form no longer closes by itself, because the date or the number for each day, week or month can\'t be used here:', 'wp-forms'),
-            Loss::Payment => __('Enter the keys under Settings. Payments that repeat, and discounts, were left out:', 'wp-forms'),
+            Loss::Field => __('There is no such field here, so it was left out:', 'wp-forms-oss'),
+            Loss::Shown => __('Visitors can now see this product:', 'wp-forms-oss'),
+            Loss::Limit => __('The limits for this answer were left out:', 'wp-forms-oss'),
+            Loss::Formula => __('This can\'t be calculated here. The form can\'t be sent until you change it, if it is a price:', 'wp-forms-oss'),
+            Loss::Rounding => __('This result isn\'t rounded any more:', 'wp-forms-oss'),
+            Loss::Condition => __('A condition was left out here:', 'wp-forms-oss'),
+            Loss::Price => __('A price below zero became zero:', 'wp-forms-oss'),
+            Loss::Coupon => __('Enter the codes again under Payment in the form. Until then none can be used here:', 'wp-forms-oss'),
+            Loss::Email => __('This email was left out, because it was turned off or goes out at another time:', 'wp-forms-oss'),
+            Loss::Tag => __('This can\'t be filled in here and was left out:', 'wp-forms-oss'),
+            Loss::Closing => __('The form no longer closes by itself, because the date or the number for each day, week or month can\'t be used here:', 'wp-forms-oss'),
+            Loss::Payment => __('Enter the keys under Settings. Payments that repeat, and discounts, were left out:', 'wp-forms-oss'),
         };
     }
 }

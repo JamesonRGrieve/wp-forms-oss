@@ -1,7 +1,7 @@
-# wp-forms — Agent Operating Guide
+# wp-forms-oss — Agent Operating Guide
 
-AGPL-3.0-or-later WordPress plugin for forms, meant to replace Gravity Forms and the freemium form plugins. `wp-forms` is
-a working name (operator question #750): no public repo before it is settled. PHP rules: SOP *Stack Standards → PHP*.
+AGPL-3.0-or-later WordPress plugin for forms, meant to replace Gravity Forms and the freemium form plugins. PHP
+rules: SOP *Stack Standards → PHP*.
 
 ## Layout
 

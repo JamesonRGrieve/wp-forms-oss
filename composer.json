@@ -1,5 +1,5 @@
 {
-    "name": "jamesonrgrieve/wp-forms",
+    "name": "jamesonrgrieve/wp-forms-oss",
     "description": "Forms for WordPress: several steps, conditions, calculated prices, file uploads and stored entries.",
     "type": "wordpress-plugin",
     "license": "AGPL-3.0-or-later",

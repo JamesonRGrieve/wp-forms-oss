@@ -1,5 +1,5 @@
 {
-	"name": "wp-forms",
+	"name": "wp-forms-oss",
 	"description": "The gate's TypeScript tools; the plugin itself needs none of them.",
 	"private": true,
 	"license": "AGPL-3.0-or-later",

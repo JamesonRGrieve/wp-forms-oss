@@ -20,7 +20,7 @@ final class EntriesPage
     public static function register(): void
     {
         add_action('admin_menu', static function (): void {
-            add_menu_page(__('Forms', 'wp-forms'), __('Forms', 'wp-forms'), 'manage_options', self::PAGE, self::show(...), 'dashicons-feedback', 26);
+            add_menu_page(__('Forms', 'wp-forms-oss'), __('Forms', 'wp-forms-oss'), 'manage_options', self::PAGE, self::show(...), 'dashicons-feedback', 26);
         });
         add_action('admin_post_' . self::DELETE, self::delete(...));
         add_action('admin_post_' . self::FILE, self::file(...));
@@ -31,9 +31,9 @@ final class EntriesPage
         $forms = Forms::titles();
         $form = Stored::number($_GET['form'] ?? 0);
         $form = isset($forms[$form]) ? $form : (int) array_key_first($forms);
-        echo '<div class="wrap"><h1>' . esc_html__('Forms', 'wp-forms') . '</h1>';
+        echo '<div class="wrap"><h1>' . esc_html__('Forms', 'wp-forms-oss') . '</h1>';
         if ($forms === []) {
-            echo '<p>' . esc_html__('There are no forms yet.', 'wp-forms') . '</p></div>';
+            echo '<p>' . esc_html__('There are no forms yet.', 'wp-forms-oss') . '</p></div>';
 
             return;
         }
@@ -42,7 +42,7 @@ final class EntriesPage
             printf('<a href="%s" class="nav-tab%s">%s (%s)</a>', esc_url(self::address($id)), $id === $form ? ' nav-tab-active' : '', esc_html($title), esc_html(number_format_i18n(Entries::count($id))));
         }
         echo '</nav>';
-        printf('<p><a class="button" href="%s">%s</a></p>', esc_url(EditorPage::address($form)), esc_html__('Edit this form', 'wp-forms'));
+        printf('<p><a class="button" href="%s">%s</a></p>', esc_url(EditorPage::address($form)), esc_html__('Edit this form', 'wp-forms-oss'));
         self::entries($form);
         echo '</div>';
     }
@@ -52,15 +52,15 @@ final class EntriesPage
         $page = max(1, Stored::number($_GET['paged'] ?? 1));
         $entries = Entries::of($form, self::AT_ONCE, $page);
         if ($entries === []) {
-            echo '<p>' . esc_html__('Nothing here yet.', 'wp-forms') . '</p>';
+            echo '<p>' . esc_html__('Nothing here yet.', 'wp-forms-oss') . '</p>';
 
             return;
         }
         printf(
             '<table class="widefat striped"><thead><tr><th scope="col">%s</th><th scope="col">%s</th><th scope="col">%s</th><td></td></tr></thead><tbody>',
-            esc_html__('Sent', 'wp-forms'),
-            esc_html__('Answers', 'wp-forms'),
-            esc_html__('Total', 'wp-forms'),
+            esc_html__('Sent', 'wp-forms-oss'),
+            esc_html__('Answers', 'wp-forms-oss'),
+            esc_html__('Total', 'wp-forms-oss'),
         );
         array_walk($entries, self::row(...));
         echo '</tbody></table><div class="tablenav"><div class="tablenav-pages">';
@@ -79,7 +79,7 @@ final class EntriesPage
         printf(
             '<tr><td>%s%s</td><td><dl>%s</dl></td><td>%s</td><td><form method="post" action="%s"><input type="hidden" name="action" value="%s"><input type="hidden" name="entry" value="%d"><input type="hidden" name="form" value="%d">%s<button type="submit" class="button-link button-link-delete">%s</button></form></td></tr>',
             esc_html(get_date_from_gmt($entry->sent, $format)),
-            $entry->unsent === 0 ? '' : '<br><strong>' . esc_html__('An email about this could not be sent.', 'wp-forms') . '</strong>',
+            $entry->unsent === 0 ? '' : '<br><strong>' . esc_html__('An email about this could not be sent.', 'wp-forms-oss') . '</strong>',
             $answers,
             $entry->total === null ? '' : esc_html(Words::money($entry->total, $entry->currency)) . ($entry->payment === null ? '' : '<br>' . esc_html(Words::payment($entry->payment->state))),
             esc_url(admin_url('admin-post.php')),
@@ -87,7 +87,7 @@ final class EntriesPage
             $entry->id,
             $entry->form,
             wp_nonce_field(self::DELETE . $entry->id, display: false),
-            esc_html__('Delete', 'wp-forms'),
+            esc_html__('Delete', 'wp-forms-oss'),
         );
     }
 
@@ -98,7 +98,7 @@ final class EntriesPage
         $at = Stored::number($_GET['at'] ?? 0);
         $path = Uploads::path($answer['files'][$at] ?? '');
         if ($path === null) {
-            wp_die(esc_html__('This file is not there.', 'wp-forms'), '', ['response' => 404]);
+            wp_die(esc_html__('This file is not there.', 'wp-forms-oss'), '', ['response' => 404]);
         }
         $name = rawurlencode($answer['answers'][$at] ?? '');
         headers_sent() || array_map(header(...), ['Content-Type: application/octet-stream', 'X-Content-Type-Options: nosniff', "Content-Disposition: attachment; filename*=UTF-8''{$name}", 'Content-Length: ' . (int) filesize($path)]);

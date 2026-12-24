@@ -1,4 +1,4 @@
-# wp-forms
+# wp-forms-oss
 
 Forms for WordPress: several steps, questions that depend on answers, calculated prices, file uploads and stored entries.
 Free, without a paid tier, adverts or notices.

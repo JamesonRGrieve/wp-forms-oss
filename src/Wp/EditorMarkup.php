@@ -29,7 +29,7 @@ final readonly class EditorMarkup
 
     public function html(): string
     {
-        $html = '<h2>' . esc_html__('Fields', 'wp-forms') . '</h2>' . sprintf('<div data-formbuilder-fields data-up="%s" data-down="%s">', esc_attr__('Move up', 'wp-forms'), esc_attr__('Move down', 'wp-forms'));
+        $html = '<h2>' . esc_html__('Fields', 'wp-forms-oss') . '</h2>' . sprintf('<div data-formbuilder-fields data-up="%s" data-down="%s">', esc_attr__('Move up', 'wp-forms-oss'), esc_attr__('Move down', 'wp-forms-oss'));
         $place = 0;
         foreach ($this->form->fields as $field) {
             $html .= $this->field($field, ++$place);
@@ -38,15 +38,15 @@ final readonly class EditorMarkup
         foreach (FieldType::cases() as $type) {
             $types[$type->value] = Words::type($type);
         }
-        $html .= '</div><p data-formbuilder-more="' . esc_attr__('Add another field', 'wp-forms') . '">' . self::choose('[add][]', __('Add a field', 'wp-forms'), ['' => '—'] + $types, '') . '</p><h2>' . esc_html__('Payment', 'wp-forms') . '</h2><p>'
-            . self::choose('[payment]', __('The total is', 'wp-forms'), ['' => __('only written down', 'wp-forms'), 'stripe' => __('paid with Stripe', 'wp-forms'), 'paypal' => __('paid with PayPal', 'wp-forms'), 'square' => __('paid with Square', 'wp-forms')], $this->form->payment)
-            . self::choose('[every]', __('and paid again (only with Stripe)', 'wp-forms'), ['' => __('never', 'wp-forms')] + array_combine(array_column(Every::cases(), 'value'), array_map(Words::every(...), Every::cases())), $this->form->every->value ?? '') . '</p><p>' . self::area('[coupons]', __('Coupons, one on each line: code | 10% or an amount | last day, such as 2027-05-31 | how many orders. The last two can be left out. One that can\'t be read takes 0 off. Visitors enter theirs in a field of the kind “Coupon code”', 'wp-forms'), $this->draft->codes($this->form->coupons)) . '</p><h2>' . esc_html__('After sending', 'wp-forms') . '</h2><p>' . self::line('[button]', __('Text of the button', 'wp-forms'), $this->form->button) . '</p><p>' . self::box('[later]', __('Visitors can save it and go on later', 'wp-forms'), $this->form->later) . '</p>' . $this->allThanks() . $this->opening() . '<h2>' . esc_html__('Emails', 'wp-forms') . '</h2>';
+        $html .= '</div><p data-formbuilder-more="' . esc_attr__('Add another field', 'wp-forms-oss') . '">' . self::choose('[add][]', __('Add a field', 'wp-forms-oss'), ['' => '—'] + $types, '') . '</p><h2>' . esc_html__('Payment', 'wp-forms-oss') . '</h2><p>'
+            . self::choose('[payment]', __('The total is', 'wp-forms-oss'), ['' => __('only written down', 'wp-forms-oss'), 'stripe' => __('paid with Stripe', 'wp-forms-oss'), 'paypal' => __('paid with PayPal', 'wp-forms-oss'), 'square' => __('paid with Square', 'wp-forms-oss')], $this->form->payment)
+            . self::choose('[every]', __('and paid again (only with Stripe)', 'wp-forms-oss'), ['' => __('never', 'wp-forms-oss')] + array_combine(array_column(Every::cases(), 'value'), array_map(Words::every(...), Every::cases())), $this->form->every->value ?? '') . '</p><p>' . self::area('[coupons]', __('Coupons, one on each line: code | 10% or an amount | last day, such as 2027-05-31 | how many orders. The last two can be left out. One that can\'t be read takes 0 off. Visitors enter theirs in a field of the kind “Coupon code”', 'wp-forms-oss'), $this->draft->codes($this->form->coupons)) . '</p><h2>' . esc_html__('After sending', 'wp-forms-oss') . '</h2><p>' . self::line('[button]', __('Text of the button', 'wp-forms-oss'), $this->form->button) . '</p><p>' . self::box('[later]', __('Visitors can save it and go on later', 'wp-forms-oss'), $this->form->later) . '</p>' . $this->allThanks() . $this->opening() . '<h2>' . esc_html__('Emails', 'wp-forms-oss') . '</h2>';
         foreach ($this->form->emails as $at => $email) {
-            $html .= $this->email($email, $at, self::box("[emails][{$at}][delete]", __('Delete this email', 'wp-forms'), false));
+            $html .= $this->email($email, $at, self::box("[emails][{$at}][delete]", __('Delete this email', 'wp-forms-oss'), false));
         }
         $next = count($this->form->emails);
 
-        return $html . $this->email(new Email(), $next, self::box("[emails][{$next}][keep]", __('Add this email', 'wp-forms'), false));
+        return $html . $this->email(new Email(), $next, self::box("[emails][{$next}][keep]", __('Add this email', 'wp-forms-oss'), false));
     }
 
     private function field(Field $field, int $place): string
@@ -56,24 +56,24 @@ final readonly class EditorMarkup
         $sells = $field->type === FieldType::Product;
         $numeric = $field->type === FieldType::Number || $field->type === FieldType::Quantity;
         $parts = [
-            $field->type === FieldType::Html ? self::area("{$name}[label]", __('Text', 'wp-forms'), $field->label) : self::line("{$name}[label]", __('Label', 'wp-forms'), $field->label),
-            in_array($field->type, [FieldType::Html, FieldType::Hidden, FieldType::Total], true) ? '' : self::area("{$name}[description]", __('Description', 'wp-forms'), $field->description),
-            $field->type->asks() && !in_array($field->type, self::UNSET, true) ? self::area("{$name}[preset]", __('Filled in beforehand. For choices the stored value, one on each line', 'wp-forms'), $field->preset) : '',
-            $field->type->asks() && $field->formula === '' ? self::box("{$name}[required]", __('Has to be filled in', 'wp-forms'), $field->required) : '',
-            $chooses || $sells ? self::area("{$name}[choices]", __('Choices, one on each line. With a price: text | stored value | price', 'wp-forms'), $this->draft->lines($field->choices)) : '',
-            $field->type === FieldType::Radio ? self::box("{$name}[other]", __('Visitors can write an answer of their own', 'wp-forms'), $field->other) : '',
-            $sells ? self::line("{$name}[price]", __('Price, when there are no choices', 'wp-forms'), $this->draft->price($field->price)) : '',
-            $sells ? self::box("{$name}[own_price]", __('Visitors choose the price', 'wp-forms'), $field->ownPrice) : '',
-            $sells || $field->type === FieldType::Number ? self::line("{$name}[formula]", __('Calculate it, such as {3} * 1.5, where 3 is the number of a field', 'wp-forms'), $field->formula) : '',
-            $numeric && $field->formula === '' ? self::line("{$name}[min]", __('At least', 'wp-forms'), (string) $field->min) . self::line("{$name}[max]", __('At most', 'wp-forms'), (string) $field->max) : '',
-            $field->type === FieldType::Text || $field->type === FieldType::Paragraph ? self::line("{$name}[longest]", __('At most this many characters (0 for any number)', 'wp-forms'), (string) $field->longest) : '',
-            $chooses || $field->type === FieldType::Quantity ? self::choose("{$name}[product]", __('Belongs to the product', 'wp-forms'), [0 => '—'] + $this->names(static fn(Field $other): bool => $other->type === FieldType::Product), $field->product) : '',
-            $field->type === FieldType::Upload ? self::line("{$name}[extensions]", __('Kinds of files, such as pdf, docx (empty for pictures and PDF)', 'wp-forms'), implode(', ', $field->extensions)) : '',
-            $field->type === FieldType::Upload ? self::line("{$name}[files]", __('How many files at most', 'wp-forms'), (string) $field->files) : '',
-            $field->type === FieldType::Rows ? self::area("{$name}[columns]", __('Columns, one on each line', 'wp-forms'), implode("\n", $field->columns)) : '',
-            self::line("{$name}[place]", __('Place in the form', 'wp-forms'), (string) $place),
+            $field->type === FieldType::Html ? self::area("{$name}[label]", __('Text', 'wp-forms-oss'), $field->label) : self::line("{$name}[label]", __('Label', 'wp-forms-oss'), $field->label),
+            in_array($field->type, [FieldType::Html, FieldType::Hidden, FieldType::Total], true) ? '' : self::area("{$name}[description]", __('Description', 'wp-forms-oss'), $field->description),
+            $field->type->asks() && !in_array($field->type, self::UNSET, true) ? self::area("{$name}[preset]", __('Filled in beforehand. For choices the stored value, one on each line', 'wp-forms-oss'), $field->preset) : '',
+            $field->type->asks() && $field->formula === '' ? self::box("{$name}[required]", __('Has to be filled in', 'wp-forms-oss'), $field->required) : '',
+            $chooses || $sells ? self::area("{$name}[choices]", __('Choices, one on each line. With a price: text | stored value | price', 'wp-forms-oss'), $this->draft->lines($field->choices)) : '',
+            $field->type === FieldType::Radio ? self::box("{$name}[other]", __('Visitors can write an answer of their own', 'wp-forms-oss'), $field->other) : '',
+            $sells ? self::line("{$name}[price]", __('Price, when there are no choices', 'wp-forms-oss'), $this->draft->price($field->price)) : '',
+            $sells ? self::box("{$name}[own_price]", __('Visitors choose the price', 'wp-forms-oss'), $field->ownPrice) : '',
+            $sells || $field->type === FieldType::Number ? self::line("{$name}[formula]", __('Calculate it, such as {3} * 1.5, where 3 is the number of a field', 'wp-forms-oss'), $field->formula) : '',
+            $numeric && $field->formula === '' ? self::line("{$name}[min]", __('At least', 'wp-forms-oss'), (string) $field->min) . self::line("{$name}[max]", __('At most', 'wp-forms-oss'), (string) $field->max) : '',
+            $field->type === FieldType::Text || $field->type === FieldType::Paragraph ? self::line("{$name}[longest]", __('At most this many characters (0 for any number)', 'wp-forms-oss'), (string) $field->longest) : '',
+            $chooses || $field->type === FieldType::Quantity ? self::choose("{$name}[product]", __('Belongs to the product', 'wp-forms-oss'), [0 => '—'] + $this->names(static fn(Field $other): bool => $other->type === FieldType::Product), $field->product) : '',
+            $field->type === FieldType::Upload ? self::line("{$name}[extensions]", __('Kinds of files, such as pdf, docx (empty for pictures and PDF)', 'wp-forms-oss'), implode(', ', $field->extensions)) : '',
+            $field->type === FieldType::Upload ? self::line("{$name}[files]", __('How many files at most', 'wp-forms-oss'), (string) $field->files) : '',
+            $field->type === FieldType::Rows ? self::area("{$name}[columns]", __('Columns, one on each line', 'wp-forms-oss'), implode("\n", $field->columns)) : '',
+            self::line("{$name}[place]", __('Place in the form', 'wp-forms-oss'), (string) $place),
             $this->conditions($name, $field->conditions, $field->id),
-            self::box("{$name}[delete]", __('Delete this field', 'wp-forms'), false),
+            self::box("{$name}[delete]", __('Delete this field', 'wp-forms-oss'), false),
         ];
 
         return sprintf('<div style="display:flex;align-items:start;gap:0.5em;margin-bottom:0.5em"><details class="postbox" style="flex:1;min-width:0;margin:0"><summary style="padding:1em">%d. %s (%s)</summary><div class="inside">%s</div></details></div>', $field->id, esc_html(wp_strip_all_tags($field->label)), esc_html(Words::type($field->type)), implode('', array_map(static fn(string $part): string => $part === '' ? '' : "<p>{$part}</p>", $parts)));
@@ -83,25 +83,25 @@ final readonly class EditorMarkup
     {
         $opening = $this->form->opening;
 
-        return '<h2>' . esc_html__('When it can be sent', 'wp-forms') . '</h2>' . self::card([
-            self::line('[opening][opens]', __('From', 'wp-forms'), $opening->opens, 'datetime-local') . self::line('[opening][closes]', __('Until', 'wp-forms'), $opening->closes, 'datetime-local'),
-            self::line('[opening][most]', __('At most this many times altogether (0 for any number)', 'wp-forms'), (string) $opening->most),
-            self::box('[opening][members]', __('Only by people who are signed in', 'wp-forms'), $opening->members),
-            self::area('[opening][text]', __('What everybody else reads instead', 'wp-forms'), $opening->text),
+        return '<h2>' . esc_html__('When it can be sent', 'wp-forms-oss') . '</h2>' . self::card([
+            self::line('[opening][opens]', __('From', 'wp-forms-oss'), $opening->opens, 'datetime-local') . self::line('[opening][closes]', __('Until', 'wp-forms-oss'), $opening->closes, 'datetime-local'),
+            self::line('[opening][most]', __('At most this many times altogether (0 for any number)', 'wp-forms-oss'), (string) $opening->most),
+            self::box('[opening][members]', __('Only by people who are signed in', 'wp-forms-oss'), $opening->members),
+            self::area('[opening][text]', __('What everybody else reads instead', 'wp-forms-oss'), $opening->text),
         ]);
     }
 
     /** Those there are and an empty one to fill in. */
     private function allThanks(): string
     {
-        $html = '<p>' . esc_html__('Of these, visitors see the first whose conditions fit. With an address they go to that page.', 'wp-forms') . '</p>';
+        $html = '<p>' . esc_html__('Of these, visitors see the first whose conditions fit. With an address they go to that page.', 'wp-forms-oss') . '</p>';
         $next = count($this->form->thanks);
         foreach ([...$this->form->thanks, new Thanks()] as $at => $thanks) {
             $name = "[thanks][{$at}]";
             $html .= self::card([
-                $at < $next ? self::box("{$name}[delete]", __('Delete this one', 'wp-forms'), false) : self::box("{$name}[keep]", __('Add this one', 'wp-forms'), false),
-                self::area("{$name}[text]", __('Text', 'wp-forms'), $thanks->text),
-                self::line("{$name}[address]", __('Or the address of a page', 'wp-forms'), $thanks->address),
+                $at < $next ? self::box("{$name}[delete]", __('Delete this one', 'wp-forms-oss'), false) : self::box("{$name}[keep]", __('Add this one', 'wp-forms-oss'), false),
+                self::area("{$name}[text]", __('Text', 'wp-forms-oss'), $thanks->text),
+                self::line("{$name}[address]", __('Or the address of a page', 'wp-forms-oss'), $thanks->address),
                 $this->conditions($name, $thanks->conditions, 0),
             ]);
         }
@@ -121,12 +121,12 @@ final readonly class EditorMarkup
         $addresses = [0 => '—'] + $this->names(static fn(Field $field): bool => $field->type === FieldType::Email);
         $parts = [
             $keep,
-            self::line("{$name}[to]", __('To (empty for the administrator of the site)', 'wp-forms'), $email->to),
-            self::choose("{$name}[to_field]", __('Or to the address in this field', 'wp-forms'), $addresses, $email->toField),
-            self::choose("{$name}[reply_field]", __('Answers go to the address in this field', 'wp-forms'), $addresses, $email->replyField),
-            self::line("{$name}[subject]", __('Subject', 'wp-forms'), $email->subject),
-            self::area("{$name}[text]", __('Text. {3} is the answer to field 3, {3.1} the first part of a name', 'wp-forms'), $email->text),
-            self::box("{$name}[answers]", __('With everything that was filled in', 'wp-forms'), $email->answers),
+            self::line("{$name}[to]", __('To (empty for the administrator of the site)', 'wp-forms-oss'), $email->to),
+            self::choose("{$name}[to_field]", __('Or to the address in this field', 'wp-forms-oss'), $addresses, $email->toField),
+            self::choose("{$name}[reply_field]", __('Answers go to the address in this field', 'wp-forms-oss'), $addresses, $email->replyField),
+            self::line("{$name}[subject]", __('Subject', 'wp-forms-oss'), $email->subject),
+            self::area("{$name}[text]", __('Text. {3} is the answer to field 3, {3.1} the first part of a name', 'wp-forms-oss'), $email->text),
+            self::box("{$name}[answers]", __('With everything that was filled in', 'wp-forms-oss'), $email->answers),
             $this->conditions($name, $email->conditions, 0),
         ];
 
@@ -142,12 +142,12 @@ final readonly class EditorMarkup
         foreach (Operator::cases() as $operator) {
             $operators[$operator->value] = Words::operator($operator);
         }
-        $html = self::choose("{$name}[action]", __('With these conditions', 'wp-forms'), ['show' => __('use it', 'wp-forms'), 'hide' => __('leave it out', 'wp-forms')], $conditions->hides ? 'hide' : 'show')
-            . self::choose("{$name}[match]", __('when', 'wp-forms'), ['all' => __('all of them hold', 'wp-forms'), 'any' => __('any of them holds', 'wp-forms')], $conditions->all ? 'all' : 'any');
+        $html = self::choose("{$name}[action]", __('With these conditions', 'wp-forms-oss'), ['show' => __('use it', 'wp-forms-oss'), 'hide' => __('leave it out', 'wp-forms-oss')], $conditions->hides ? 'hide' : 'show')
+            . self::choose("{$name}[match]", __('when', 'wp-forms-oss'), ['all' => __('all of them hold', 'wp-forms-oss'), 'any' => __('any of them holds', 'wp-forms-oss')], $conditions->all ? 'all' : 'any');
         foreach ([...$conditions->rules, new Rule(0, Operator::Is, '')] as $at => $rule) {
-            $html .= '<br>' . self::choose("{$name}[rules][{$at}][field]", __('Field', 'wp-forms'), $fields, $rule->field)
-                . self::choose("{$name}[rules][{$at}][operator]", __('compared', 'wp-forms'), $operators, $rule->operator->value)
-                . self::line("{$name}[rules][{$at}][value]", __('with', 'wp-forms'), $rule->value);
+            $html .= '<br>' . self::choose("{$name}[rules][{$at}][field]", __('Field', 'wp-forms-oss'), $fields, $rule->field)
+                . self::choose("{$name}[rules][{$at}][operator]", __('compared', 'wp-forms-oss'), $operators, $rule->operator->value)
+                . self::line("{$name}[rules][{$at}][value]", __('with', 'wp-forms-oss'), $rule->value);
         }
 
         return $html;

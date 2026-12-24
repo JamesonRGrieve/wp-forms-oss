@@ -6,7 +6,7 @@ declare(strict_types=1);
 
 $finder = (new PhpCsFixer\Finder())
     ->in([__DIR__ . '/src', __DIR__ . '/tests'])
-    ->append([__DIR__ . '/wp-forms.php', __DIR__ . '/uninstall.php', __FILE__]);
+    ->append([__DIR__ . '/wp-forms-oss.php', __DIR__ . '/uninstall.php', __FILE__]);
 
 return (new PhpCsFixer\Config())
     ->setRiskyAllowed(true)

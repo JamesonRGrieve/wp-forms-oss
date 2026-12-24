@@ -46,7 +46,7 @@ final class SettingsPageTest extends WordPressTestCase
     {
         (new Settings('EUR', 'site-1', 'hush'))->save();
         $form = Forms::add('Order', []);
-        define('WP_UNINSTALL_PLUGIN', 'wp-forms/wp-forms.php');
+        define('WP_UNINSTALL_PLUGIN', 'wp-forms-oss/wp-forms-oss.php');
         require dirname(__DIR__, 3) . '/uninstall.php';
 
         self::assertEquals(new Settings(), Settings::read());

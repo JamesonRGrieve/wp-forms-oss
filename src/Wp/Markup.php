@@ -57,10 +57,10 @@ final readonly class Markup
         }, $this->form->fields));
         $data = ['fields' => array_values($this->form->fields), 'currency' => $this->currency->code, 'decimals' => $this->currency->decimals];
         /* translators: 1: the number of this step, 2: how many there are */
-        $steps = ['back' => __('Back', 'wp-forms'), 'next' => __('Next', 'wp-forms'), 'place' => __('Step %1$d of %2$d', 'wp-forms')];
+        $steps = ['back' => __('Back', 'wp-forms-oss'), 'next' => __('Next', 'wp-forms-oss'), 'place' => __('Step %1$d of %2$d', 'wp-forms-oss')];
         $failure = match (true) {
             $this->failure !== '' => $this->failure,
-            $this->problems !== [] => __('Some answers need another look.', 'wp-forms') . ($this->form->takesFiles() ? ' ' . __('Please choose your files again.', 'wp-forms') : ''),
+            $this->problems !== [] => __('Some answers need another look.', 'wp-forms-oss') . ($this->form->takesFiles() ? ' ' . __('Please choose your files again.', 'wp-forms-oss') : ''),
             default => '',
         };
 
@@ -70,16 +70,16 @@ final readonly class Markup
             $failure === '' ? '' : '<p class="formbuilder__failure" role="alert"><strong>' . esc_html($failure) . '</strong></p>',
             $fields,
             // People don't see this one. Programs that fill in everything give themselves away.
-            '<p class="formbuilder__trap" style="position:absolute;left:-9999px" aria-hidden="true"><label>' . esc_html__('Leave this empty', 'wp-forms') . ' <input type="text" name="' . Sending::TRAP . '" value="" tabindex="-1" autocomplete="off"></label></p>',
+            '<p class="formbuilder__trap" style="position:absolute;left:-9999px" aria-hidden="true"><label>' . esc_html__('Leave this empty', 'wp-forms-oss') . ' <input type="text" name="' . Sending::TRAP . '" value="" tabindex="-1" autocomplete="off"></label></p>',
             Sending::BUTTON,
-            $this->form->button === '' ? esc_html__('Send', 'wp-forms') : esc_html($this->form->button),
+            $this->form->button === '' ? esc_html__('Send', 'wp-forms-oss') : esc_html($this->form->button),
             $this->follows() ? ' data-formbuilder="' . esc_attr((string) wp_json_encode($data, JSON_HEX_AMP)) . '"' : '',
             $this->form->takesFiles() ? ' enctype="multipart/form-data"' : '',
-            $this->siteKey === '' ? '' : sprintf('<div data-formbuilder-human="%s"></div><noscript><p>%s</p></noscript>', esc_attr($this->siteKey), esc_html__('This form needs JavaScript, to keep spam out.', 'wp-forms')),
+            $this->siteKey === '' ? '' : sprintf('<div data-formbuilder-human="%s"></div><noscript><p>%s</p></noscript>', esc_attr($this->siteKey), esc_html__('This form needs JavaScript, to keep spam out.', 'wp-forms-oss')),
             $this->hasSteps() ? ' data-formbuilder-steps="' . esc_attr((string) wp_json_encode($steps, JSON_HEX_AMP)) . '"' : '',
-            $this->form->later ? sprintf(' <button type="submit" name="%s" value="%d" class="wp-element-button" data-formbuilder-later>%s</button>', Sending::LATER, $this->id, esc_html__('Save and go on later', 'wp-forms')) : '',
+            $this->form->later ? sprintf(' <button type="submit" name="%s" value="%d" class="wp-element-button" data-formbuilder-later>%s</button>', Sending::LATER, $this->id, esc_html__('Save and go on later', 'wp-forms-oss')) : '',
             /* translators: %s: how often, such as every month */
-            $this->form->every === null ? '' : '<p class="formbuilder__repeats">' . esc_html(sprintf(__('You pay the total now and again %s, until you cancel.', 'wp-forms'), Words::every($this->form->every))) . '</p>',
+            $this->form->every === null ? '' : '<p class="formbuilder__repeats">' . esc_html(sprintf(__('You pay the total now and again %s, until you cancel.', 'wp-forms-oss'), Words::every($this->form->every))) . '</p>',
         );
     }
 
@@ -93,10 +93,10 @@ final readonly class Markup
             FieldType::Upload => $this->single($field, $this->files($field)),
             FieldType::Hidden => $this->input($field, 'hidden', 0),
             FieldType::Radio, FieldType::Checkboxes, FieldType::Consent => $this->group($field, $this->boxes($field)),
-            FieldType::Name => $this->group($field, $this->parts($field, [__('First name', 'wp-forms'), __('Last name', 'wp-forms')], ['given-name', 'family-name'])),
+            FieldType::Name => $this->group($field, $this->parts($field, [__('First name', 'wp-forms-oss'), __('Last name', 'wp-forms-oss')], ['given-name', 'family-name'])),
             FieldType::Address => $this->group($field, $this->parts(
                 $field,
-                [__('Street address', 'wp-forms'), __('Apartment, suite', 'wp-forms'), __('City', 'wp-forms'), __('Province or state', 'wp-forms'), __('Postal code', 'wp-forms'), __('Country', 'wp-forms')],
+                [__('Street address', 'wp-forms-oss'), __('Apartment, suite', 'wp-forms-oss'), __('City', 'wp-forms-oss'), __('Province or state', 'wp-forms-oss'), __('Postal code', 'wp-forms-oss'), __('Country', 'wp-forms-oss')],
                 ['address-line1', 'address-line2', 'address-level2', 'address-level1', 'postal-code', 'country-name'],
             )),
             FieldType::Product => match (true) {
@@ -105,7 +105,7 @@ final readonly class Markup
                 default => '<p>' . esc_html($field->label) . '</p>' . $this->paragraph($field),
             },
             FieldType::Paragraph => $this->single($field, '<textarea rows="6"' . $this->attributes($field, 0) . '>' . esc_textarea($this->answer($field, 0)) . '</textarea>'),
-            FieldType::Coupon => $this->single($field, $this->input($field, 'text', 0, ' autocomplete="off"') . '<br><small>' . esc_html__('It comes off the total when you send this.', 'wp-forms') . '</small>'),
+            FieldType::Coupon => $this->single($field, $this->input($field, 'text', 0, ' autocomplete="off"') . '<br><small>' . esc_html__('It comes off the total when you send this.', 'wp-forms-oss') . '</small>'),
             FieldType::Dropdown => $this->single($field, $this->dropdown($field)),
             default => $field->formula !== '' ? $this->result($field, (string) $field->id) : $this->single($field, $this->line($field)),
         };
@@ -145,12 +145,12 @@ final readonly class Markup
 
     private function label(Field $field): string
     {
-        return esc_html($field->label) . ($field->required ? ' <span class="formbuilder__required">' . esc_html__('(required)', 'wp-forms') . '</span>' : '');
+        return esc_html($field->label) . ($field->required ? ' <span class="formbuilder__required">' . esc_html__('(required)', 'wp-forms-oss') . '</span>' : '');
     }
 
     private function boxes(Field $field): string
     {
-        $choices = $field->type === FieldType::Consent ? [new Choice(__('I agree', 'wp-forms'), '1')] : $field->choices;
+        $choices = $field->type === FieldType::Consent ? [new Choice(__('I agree', 'wp-forms-oss'), '1')] : $field->choices;
         $kind = $field->type === FieldType::Checkboxes || $field->type === FieldType::Consent ? 'checkbox' : 'radio';
         // Not esc_attr(): it leaves an &amp; that belongs to the value as it is, and the browser would send back an &.
         $boxes = array_map(fn(Choice $choice, int $at): string => sprintf(
@@ -179,9 +179,9 @@ final readonly class Markup
             $this->sent($field),
             checked($own !== '', true, false),
             self::required($field),
-            esc_html__('Other', 'wp-forms'),
+            esc_html__('Other', 'wp-forms-oss'),
             esc_textarea($own),
-            esc_attr__('Your own answer', 'wp-forms'),
+            esc_attr__('Your own answer', 'wp-forms-oss'),
         );
     }
 
@@ -197,7 +197,7 @@ final readonly class Markup
         }
         $heads = array_map(static fn(string $column): string => '<th scope="col">' . esc_html($column) . '</th>', $columns);
 
-        return sprintf('<div style="overflow-x:auto"><table data-formbuilder-rows="%s" style="width:100%%"><thead><tr>%s</tr></thead><tbody>%s</tbody></table></div>', esc_attr__('Add a row', 'wp-forms'), implode('', $heads), $body);
+        return sprintf('<div style="overflow-x:auto"><table data-formbuilder-rows="%s" style="width:100%%"><thead><tr>%s</tr></thead><tbody>%s</tbody></table></div>', esc_attr__('Add a row', 'wp-forms-oss'), implode('', $heads), $body);
     }
 
     private function files(Field $field): string
@@ -211,7 +211,7 @@ final readonly class Markup
             $field->files > 1 ? ' multiple' : '',
             $this->described($field) . self::required($field),
             /* translators: 1: a number of files, 2: a size such as 8 MB, 3: kinds of files such as pdf */
-            esc_html(sprintf(__('At most %1$d, up to %2$s each: %3$s', 'wp-forms'), $field->files, Stored::text(size_format(wp_max_upload_size())), implode(', ', Uploads::kinds($field)))),
+            esc_html(sprintf(__('At most %1$d, up to %2$s each: %3$s', 'wp-forms-oss'), $field->files, Stored::text(size_format(wp_max_upload_size())), implode(', ', Uploads::kinds($field)))),
         );
     }
 
@@ -219,7 +219,7 @@ final readonly class Markup
     {
         $options = array_map(fn(Choice $choice): string => sprintf('<option value="%s"%s>%s</option>', esc_textarea($choice->value), selected($this->answer($field, 0), $choice->value, false), esc_html($choice->text)), $field->choices);
 
-        return '<select' . $this->attributes($field, 0) . '><option value="">' . esc_html__('Choose one', 'wp-forms') . '</option>' . implode('', $options) . '</select>';
+        return '<select' . $this->attributes($field, 0) . '><option value="">' . esc_html__('Choose one', 'wp-forms-oss') . '</option>' . implode('', $options) . '</select>';
     }
 
     /**

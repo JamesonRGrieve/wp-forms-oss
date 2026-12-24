@@ -248,7 +248,7 @@ wheels = [
 ]
 
 [[package]]
-name = "wp-forms"
+name = "wp-forms-oss"
 version = "0.0.1"
 source = { virtual = "." }
 

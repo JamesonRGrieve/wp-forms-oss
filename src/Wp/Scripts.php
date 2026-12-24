@@ -13,6 +13,6 @@ final class Scripts
     public static function add(string $name, string $file): void
     {
         $plugin = dirname(__DIR__, 2);
-        wp_enqueue_script($name, plugins_url("assets/js/{$file}", "{$plugin}/wp-forms.php"), [], (string) filemtime("{$plugin}/assets/js/{$file}"), ['strategy' => 'defer', 'in_footer' => true]);
+        wp_enqueue_script($name, plugins_url("assets/js/{$file}", "{$plugin}/wp-forms-oss.php"), [], (string) filemtime("{$plugin}/assets/js/{$file}"), ['strategy' => 'defer', 'in_footer' => true]);
     }
 }

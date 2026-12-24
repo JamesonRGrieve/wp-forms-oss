@@ -9,5 +9,5 @@ parameters:
     paths:
         - src
         - tests
-        - wp-forms.php
+        - wp-forms-oss.php
         - uninstall.php

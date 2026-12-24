@@ -21,7 +21,7 @@ final class EditorPage
     public static function register(): void
     {
         add_action('admin_menu', static function (): void {
-            add_submenu_page(EntriesPage::PAGE, __('Edit a form', 'wp-forms'), __('Add a form', 'wp-forms'), 'manage_options', self::PAGE, self::show(...));
+            add_submenu_page(EntriesPage::PAGE, __('Edit a form', 'wp-forms-oss'), __('Add a form', 'wp-forms-oss'), 'manage_options', self::PAGE, self::show(...));
         }, 11);
         // "Add a form" is only right for a new one: an existing form belongs to the list.
         add_filter('submenu_file', static fn(?string $item): ?string => Stored::text($_GET['page'] ?? '') === self::PAGE && Stored::number($_GET['form'] ?? 0) > 0 ? EntriesPage::PAGE : $item);
@@ -39,15 +39,15 @@ final class EditorPage
         $id = Forms::exists($id) ? $id : 0;
         $form = Form::read(Forms::stored($id));
         Scripts::add('formbuilder-editor', 'editor.js');
-        echo '<div class="wrap"><h1>' . ($id === 0 ? esc_html__('Add a form', 'wp-forms') : esc_html__('Edit a form', 'wp-forms')) . '</h1>';
+        echo '<div class="wrap"><h1>' . ($id === 0 ? esc_html__('Add a form', 'wp-forms-oss') : esc_html__('Edit a form', 'wp-forms-oss')) . '</h1>';
         $result = Stored::text($_GET['result'] ?? '');
         if ($result === 'saved') {
-            wp_admin_notice(esc_html__('Saved.', 'wp-forms'), ['type' => 'success']);
+            wp_admin_notice(esc_html__('Saved.', 'wp-forms-oss'), ['type' => 'success']);
         } elseif ($result !== '') {
-            wp_admin_notice(esc_html__('Nothing was saved. If the form is very long, the server may not accept all of it: raise max_input_vars.', 'wp-forms'), ['type' => 'error']);
+            wp_admin_notice(esc_html__('Nothing was saved. If the form is very long, the server may not accept all of it: raise max_input_vars.', 'wp-forms-oss'), ['type' => 'error']);
         }
         if ($id > 0) {
-            echo '<p>' . esc_html__('To show this form, put this on a page:', 'wp-forms') . " <code>[formbuilder id={$id}]</code></p>";
+            echo '<p>' . esc_html__('To show this form, put this on a page:', 'wp-forms-oss') . " <code>[formbuilder id={$id}]</code></p>";
         }
         printf(
             '<form method="post" action="%s"><input type="hidden" name="action" value="%s"><input type="hidden" name="form" value="%d">%s<p><label>%s <input type="text" class="regular-text" name="title" value="%s" required></label></p>',
@@ -55,7 +55,7 @@ final class EditorPage
             esc_attr(self::SAVE),
             $id,
             wp_nonce_field(self::SAVE . $id, display: false),
-            esc_html__('Title', 'wp-forms'),
+            esc_html__('Title', 'wp-forms-oss'),
             esc_attr($form->title),
         );
         echo (new EditorMarkup($form, new Draft(Forms::currency($id))))->html(), get_submit_button(), '<input type="hidden" name="' . esc_attr(self::END) . '" value="1"></form></div>';
@@ -68,7 +68,7 @@ final class EditorPage
         if (current_user_can('manage_options') && wp_verify_nonce(Stored::text($_POST['_wpnonce'] ?? ''), self::SAVE . $id) !== false && isset($_POST[self::END]) && ($id === 0 || Forms::exists($id))) {
             $title = sanitize_text_field(Stored::text(wp_unslash($_POST['title'] ?? '')));
             $form = (new Draft(Forms::currency($id)))->of(Forms::stored($id), wp_unslash($_POST[EditorMarkup::NAME] ?? []));
-            $saved = Forms::save($id, $title === '' ? __('Form', 'wp-forms') : $title, $form);
+            $saved = Forms::save($id, $title === '' ? __('Form', 'wp-forms-oss') : $title, $form);
         }
         wp_safe_redirect(self::address($saved > 0 ? $saved : $id) . '&result=' . ($saved > 0 ? 'saved' : 'failed')) && exit;
     }
