@@ -31,6 +31,9 @@ a working name (operator question #750): no public repo before it is settled. PH
   proves nothing. `Entries::settle()` lets one of two simultaneous checks through, so emails go out once.
 - `StripeSession`, `PayPalOrder` and `SquareLink` know what each company wants to hear and what its answers mean; `Stripe`,
   `PayPal` and `Square` in `src/Wp` ask them. PayPal's money has to be collected, and Square's links never expire.
+- `src/Import` turns forms and entries of Gravity Forms into ours. What has no counterpart becomes a `Loss`, never silence,
+  and a sum we can't work out gets a `?` in front so that it charges nothing. `src/Wp/GravityTables` only ever reads.
+  `GravityStandIn` answers its shortcode and block once it's off.
 - `src/Secret` encrypts the keys in the settings. They are never printed.
 - `src/admin/steps.ts` shows a form with pages one step at a time. The server doesn't know about steps.
 - `uninstall.php` removes the settings with the secret key; forms, entries and files stay.
@@ -46,6 +49,6 @@ a working name (operator question #750): no public repo before it is settled. PH
   sent; nothing the browser says about them is trusted.
 - Prices are whole numbers in the currency's smallest unit.
 - Field types and operators are stored in forms: add to them, never rename.
-- How Gravity Forms stores checkboxes, prices, consent and time in entries is not in its documentation. Check it against
-  a real export before the importer relies on it.
+- How Gravity Forms stores checkboxes, prices, consent and time isn't in its documentation. It was read from the test data
+  of the open-source plugin Gravity PDF; its licence is unclear, so none of it is copied here. A real site is still to come.
 - Version stays 0.0.1 until a public release.

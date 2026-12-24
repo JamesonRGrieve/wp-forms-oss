@@ -17,5 +17,7 @@ final class Plugin
         EntriesPage::register();
         EditorPage::register();
         SettingsPage::register();
+        ImportPage::register();
+        GravityStandIn::register();
     }
 }

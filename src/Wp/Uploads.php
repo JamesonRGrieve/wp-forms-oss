@@ -68,11 +68,10 @@ final class Uploads
     public function keep(Visibility $visibility): ?array
     {
         $kept = [];
-        $folder = $this->sent === [] ? '' : self::folder();
         foreach ($this->sent as $id => $uploads) {
             foreach ($visibility->shows($id) ? $uploads : [] as $upload) {
-                $name = bin2hex(random_bytes(16));
-                if (!is_readable($upload->path) || !wp_is_writable($folder) || !copy($upload->path, "{$folder}/{$name}")) {
+                $name = self::take($upload->path);
+                if ($name === null) {
                     self::delete(array_merge(...array_values($kept)));
 
                     return null;
@@ -82,6 +81,15 @@ final class Uploads
         }
 
         return $kept;
+    }
+
+    /** @return ?string the name under which a copy of it is kept; null when that failed */
+    public static function take(string $path): ?string
+    {
+        $folder = self::folder();
+        $name = bin2hex(random_bytes(16));
+
+        return is_readable($path) && wp_is_writable($folder) && copy($path, "{$folder}/{$name}") ? $name : null;
     }
 
     /** @return ?string where it is; null when it isn't there */

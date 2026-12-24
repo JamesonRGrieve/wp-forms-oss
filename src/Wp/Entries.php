@@ -49,9 +49,18 @@ final class Entries
     public static function add(Entry $entry): int
     {
         $wpdb = self::database();
-        $row = ['form' => $entry->form, 'sent' => gmdate('Y-m-d H:i:s'), 'answers' => (string) wp_json_encode($entry->answers), 'total' => $entry->total, 'currency' => $entry->currency];
+        $row = [
+            'form' => $entry->form,
+            'sent' => $entry->sent === '' ? gmdate('Y-m-d H:i:s') : $entry->sent,
+            'answers' => (string) wp_json_encode($entry->answers),
+            'total' => $entry->total,
+            'currency' => $entry->currency,
+            'payment' => $entry->payment->state->value ?? '',
+            'provider' => $entry->payment->provider ?? '',
+            'reference' => $entry->payment->reference ?? '',
+        ];
 
-        return $wpdb->insert(self::table(), $row, ['%d', '%s', '%s', '%d', '%s']) === 1 ? $wpdb->insert_id : 0;
+        return $wpdb->insert(self::table(), $row, ['%d', '%s', '%s', '%d', '%s', '%s', '%s', '%s']) === 1 ? $wpdb->insert_id : 0;
     }
 
     /** @return list<Entry> the newest first */
@@ -59,7 +68,7 @@ final class Entries
     {
         $wpdb = self::database();
 
-        return self::all(Stored::text($wpdb->prepare('SELECT * FROM %i WHERE form = %d ORDER BY id DESC LIMIT %d OFFSET %d', self::table(), $form, $count, $count * ($page - 1))));
+        return self::all(Stored::text($wpdb->prepare('SELECT * FROM %i WHERE form = %d ORDER BY sent DESC, id DESC LIMIT %d OFFSET %d', self::table(), $form, $count, $count * ($page - 1))));
     }
 
     public static function count(int $form): int

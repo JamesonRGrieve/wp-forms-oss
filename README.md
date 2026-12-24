@@ -28,6 +28,21 @@ Turnstile needs it.
 2. Put the shortcode shown above the form on a page: `[formbuilder id=12]`.
 3. Under *Forms → Settings*, choose the currency and enter the Turnstile keys.
 
+## Coming from Gravity Forms
+
+*Forms → Bring forms over* makes a copy of each form you choose, and then of what was sent with it, files included. Gravity
+Forms doesn't have to be active, and nothing of it is changed. From another site you can bring the forms as an export file.
+
+- The fields keep their numbers, so conditions and sums still fit.
+- Whatever has no counterpart here is listed for you: signature fields, for example, limits, or a form that closes by date.
+- An answer to a field that doesn't exist here is kept in the entry all the same.
+- A sum that can't be worked out here charges nothing: the form can't be sent until you change it.
+- Pages that show a form with Gravity Forms' shortcode or block show the copy as soon as Gravity Forms is off.
+- Enter the keys for payments again. Subscriptions, coupons, notes about entries and unfinished forms stay behind.
+
+**This was tested with examples written like those Gravity Forms stores, not with a live site yet.** Compare a form with
+its copy before you turn Gravity Forms off.
+
 ## Payments
 
 1. Under *Forms → Settings*, enter the keys of the company that takes your payments. Start with test keys.
@@ -66,7 +81,7 @@ The filter `formbuilder_currency` changes the currency of one form; it gets the 
 
 - Repeat a payment every month.
 - Pay money back. Do that where it was paid; the entry stays marked as paid.
-- Bring over forms and entries from other form plugins.
+- Bring over forms from plugins other than Gravity Forms.
 - Drag fields around: you give each one its place as a number.
 
 ## If you delete the plugin

@@ -10,6 +10,7 @@ use FormBuilder\Wp\EditorPage;
 use FormBuilder\Wp\Entries;
 use FormBuilder\Wp\EntriesPage;
 use FormBuilder\Wp\Forms;
+use FormBuilder\Wp\ImportPage;
 use FormBuilder\Wp\Payments;
 use FormBuilder\Wp\SettingsPage;
 use PHPUnit\Framework\TestCase;
@@ -34,7 +35,7 @@ abstract class WordPressTestCase extends TestCase
         wp_clear_scheduled_hook(Payments::CHECK);
         remove_all_actions(Payments::CHECK);
         // Every Plugin::boot() of an earlier test added its own; a site has one.
-        array_map(remove_all_actions(...), ['admin_menu', 'admin_post_' . EntriesPage::FILE, 'admin_post_' . EntriesPage::DELETE, 'admin_post_' . EditorPage::SAVE, 'admin_post_' . SettingsPage::SAVE]);
+        array_map(remove_all_actions(...), ['admin_menu', 'admin_post_' . EntriesPage::FILE, 'admin_post_' . EntriesPage::DELETE, 'admin_post_' . EditorPage::SAVE, 'admin_post_' . SettingsPage::SAVE, 'admin_post_' . ImportPage::BRING]);
         remove_all_filters('wp_redirect');
         remove_all_filters('query');
         remove_all_filters('pre_wp_mail');
