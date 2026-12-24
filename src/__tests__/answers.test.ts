@@ -25,7 +25,15 @@ interface Example {
 
 const forms: Example[] = examples
 
-function field({ id, type, formula = '', price = 0, own_price: ownPrice = false, product = 0, ...more }: Stored): Field {
+function field({
+	id,
+	type,
+	formula = '',
+	price = 0,
+	own_price: ownPrice = false,
+	product = 0,
+	...more
+}: Stored): Field {
 	const choices = (more.choices ?? []).map((choice) => ({ value: choice.value ?? choice.text, price: choice.price }))
 	const { rules = [], match, action } = more.conditions ?? {}
 

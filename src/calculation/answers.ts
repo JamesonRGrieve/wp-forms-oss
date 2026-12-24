@@ -85,7 +85,9 @@ export class Answers {
 
 	/** In the smallest unit of the currency; NaN when it can't be worked out. */
 	total(): number {
-		const products = this.fields.filter((field) => field.type === 'product' && this.shows(field.id) && this.wanted(field))
+		const products = this.fields.filter(
+			(field) => field.type === 'product' && this.shows(field.id) && this.wanted(field),
+		)
 		const lines = products.map((field) => {
 			const quantity = this.quantity(field.id)
 
