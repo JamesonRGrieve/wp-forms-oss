@@ -10,6 +10,7 @@ use FormBuilder\Wp\EditorPage;
 use FormBuilder\Wp\Entries;
 use FormBuilder\Wp\EntriesPage;
 use FormBuilder\Wp\Forms;
+use FormBuilder\Wp\SettingsPage;
 use PHPUnit\Framework\TestCase;
 
 /** Each test starts with no forms, and nothing sent. */
@@ -24,8 +25,9 @@ abstract class WordPressTestCase extends TestCase
         }
         $_POST = $_GET = $_FILES = [];
         wp_dequeue_script('formbuilder');
+        delete_option('formbuilder_settings');
         // Every Plugin::boot() of an earlier test added its own; a site has one.
-        array_map(remove_all_actions(...), ['admin_menu', 'admin_post_' . EntriesPage::FILE, 'admin_post_' . EntriesPage::DELETE, 'admin_post_' . EditorPage::SAVE]);
+        array_map(remove_all_actions(...), ['admin_menu', 'admin_post_' . EntriesPage::FILE, 'admin_post_' . EntriesPage::DELETE, 'admin_post_' . EditorPage::SAVE, 'admin_post_' . SettingsPage::SAVE]);
         remove_all_filters('wp_redirect');
         remove_all_filters('query');
         remove_all_filters('pre_wp_mail');

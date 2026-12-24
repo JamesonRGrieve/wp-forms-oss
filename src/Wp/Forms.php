@@ -41,7 +41,7 @@ final class Forms
 
     public static function currency(int $id): Currency
     {
-        return new Currency(Stored::text(apply_filters('formbuilder_currency', 'CAD', $id)));
+        return new Currency(Stored::text(apply_filters('formbuilder_currency', Settings::read()->currency, $id)));
     }
 
     /**

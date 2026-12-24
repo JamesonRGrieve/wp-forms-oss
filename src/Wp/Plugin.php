@@ -15,5 +15,6 @@ final class Plugin
         (new Sending())->register();
         EntriesPage::register();
         EditorPage::register();
+        SettingsPage::register();
     }
 }

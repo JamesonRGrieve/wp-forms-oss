@@ -60,6 +60,11 @@ final class Sending
 
             return;
         }
+        if (!Turnstile::passed(Settings::read())) {
+            $this->failure = __('We could not check that you are a person, so nothing was sent. Please try again.', 'wp-forms');
+
+            return;
+        }
         // Whoever falls into the trap is thanked like everybody else, so that they learn nothing.
         if (Stored::text($_POST[self::TRAP] ?? '') === '' && !self::keep($id, $form, $visibility, $currency, $uploads)) {
             $this->failure = __('Your answers could not be saved. Please try again.', 'wp-forms');
@@ -107,13 +112,25 @@ final class Sending
             $this->failure = __('Your files are too large together, so nothing was sent. Please send fewer or smaller ones.', 'wp-forms');
         }
         $currency = Forms::currency($id);
-        $markup = $this->sent === $id ? new Markup($id, $form, $currency, $this->answers, $this->problems, $this->failure) : new Markup($id, $form, $currency);
+        $settings = Settings::read();
+        $siteKey = $settings->checksVisitors() ? $settings->siteKey : '';
+        $markup = $this->sent === $id
+            ? new Markup($id, $form, $currency, $this->answers, $this->problems, $this->failure, $siteKey)
+            : new Markup($id, $form, $currency, siteKey: $siteKey);
         if ($markup->follows()) {
-            $script = dirname(__DIR__, 2) . '/assets/js/forms.js';
-            wp_enqueue_script('formbuilder', plugins_url('assets/js/forms.js', dirname(__DIR__, 2) . '/wp-forms.php'), [], (string) filemtime($script), ['strategy' => 'defer', 'in_footer' => true]);
+            self::script('formbuilder', 'forms.js');
+        }
+        if ($siteKey !== '') {
+            self::script('formbuilder-human', 'human.js');
         }
 
         return $markup->html();
+    }
+
+    private static function script(string $name, string $file): void
+    {
+        $plugin = dirname(__DIR__, 2);
+        wp_enqueue_script($name, plugins_url("assets/js/{$file}", "{$plugin}/wp-forms.php"), [], (string) filemtime("{$plugin}/assets/js/{$file}"), ['strategy' => 'defer', 'in_footer' => true]);
     }
 
     /** PHP throws everything away when more was sent than it takes, and says nothing. */
