@@ -1,0 +1,26 @@
+# wp-forms — Agent Operating Guide
+
+AGPL-3.0-or-later WordPress plugin for forms, meant to replace Gravity Forms and the freemium form plugins. `wp-forms` is
+a working name (operator question #750): no public repo before it is settled. PHP rules: SOP *Stack Standards → PHP*.
+
+## Layout
+
+- `src/` outside `Wp/` — logic without WordPress, all unit-tested. `src/Wp/` — asks WordPress and prints; no decisions.
+- `Form::read()` turns a stored form into `Field`, `Choice`, `Conditions` and `Rule`. What it can't read it leaves out.
+- `Visibility` says which fields count with these answers; a hidden page or section hides what is in it.
+- `Formula` works out calculated amounts. It never runs a form's text as code.
+- `Stored` gives every value that comes from WordPress its type, once, where it comes in.
+- `tests/bootstrap.php` starts a real WordPress on a temporary SQLite database.
+- `tools/ci.sh` — the gate, on a build runner lane or GitHub Actions, never on the desktop. `tools/ratchet.py` and
+  `tools/test_ratchet.py` are shared, byte-identical; change them in opnsense-alloy first.
+
+## Rules
+
+- The namespace is `FormBuilder`, never `WpForms`: PHP ignores capitals in names, and the plugin WPForms uses `WPForms`.
+- The server decides. Conditions, required fields and prices are worked out again from the stored form when a form is
+  sent; nothing the browser says about them is trusted.
+- Prices are whole numbers in the currency's smallest unit.
+- Field types and operators are stored in forms: add to them, never rename.
+- How Gravity Forms stores checkboxes, prices, consent and time in entries is not in its documentation. Check it against
+  a real export before the importer relies on it.
+- Version stays 0.0.1 until a public release.
