@@ -139,6 +139,7 @@ final class SendingTest extends WordPressTestCase
     {
         $_POST = [Sending::BUTTON => (string) $form, Sending::ANSWERS => $answers] + $more;
         $target = '';
+        array_map(remove_all_filters(...), ['wp_redirect', 'template_redirect']);
         add_filter('wp_redirect', static function (string $address) use (&$target): bool {
             $target = $address;
 
