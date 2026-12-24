@@ -29,6 +29,14 @@ final class EntryTest extends TestCase
         self::assertSame([null, ''], [$entry->total, $entry->currency]);
     }
 
+    public function testKeepsWhatTheVisitorReadWhenChoosing(): void
+    {
+        $colours = [['text' => 'Red & blue', 'value' => 'rb'], ['text' => 'Green', 'value' => 'g']];
+        $entry = self::entry([['id' => 1, 'type' => 'checkboxes', 'choices' => $colours], ['id' => 2, 'type' => 'consent']], [1 => ['g', ' rb'], 2 => ['1']]);
+
+        self::assertSame([['Green', 'Red & blue'], ['✓']], array_column($entry->answers, 'answers'));
+    }
+
     public function testAnOrderHasATotal(): void
     {
         $entry = self::entry([['id' => 1, 'type' => 'product', 'price' => 1500]], []);

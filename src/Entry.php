@@ -23,12 +23,22 @@ final readonly class Entry
         foreach ($form->fields as $field) {
             $given = $field->type->asks() ? $visibility->answers($field->id) : [];
             if (array_any($given, static fn(string $answer): bool => trim($answer) !== '')) {
-                $answers[$field->id] = ['label' => $field->label, 'answers' => $given];
+                $answers[$field->id] = ['label' => $field->label, 'answers' => array_map(static fn(string $answer): string => self::words($field, $answer), $given)];
             }
         }
         $sells = array_any($form->fields, static fn(Field $field): bool => $field->type === FieldType::Product);
 
         return new self($id, $answers, $sells ? $visibility->order->total() : null, $sells ? $currency->code : '');
+    }
+
+    /** What the visitor read when choosing, instead of what the form keeps for it. */
+    private static function words(Field $field, string $answer): string
+    {
+        if ($field->type === FieldType::Consent) {
+            return '✓';
+        }
+
+        return array_find($field->choices, static fn(Choice $choice): bool => trim($choice->value) === trim($answer))->text ?? $answer;
     }
 
     /** @return array<int, array{label: string, answers: list<string>}> */
