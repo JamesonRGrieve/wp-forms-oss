@@ -55,7 +55,7 @@ final class PaymentsTest extends WordPressTestCase
     protected function tearDown(): void
     {
         remove_all_filters('pre_http_request');
-        unset($_SERVER['HTTP_HOST']);
+        $_SERVER['HTTP_HOST'] = 'example.com';
     }
 
     public function testAVisitorPaysAndComesBack(): void
