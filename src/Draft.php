@@ -109,10 +109,10 @@ final readonly class Draft
         ], static fn(mixed $value): bool => $value !== null) + $field;
     }
 
-    /** @return list<array<string, mixed>> */
+    /** @return list<array<string, float|int|string>> */
     private function coupons(string $lines): array
     {
-        return array_map(fn(string $line): array => get_object_vars(Coupon::written($line, $this->currency)), self::filled($lines));
+        return array_map(fn(string $line): array => Coupon::written($line, $this->currency)->stored(), self::filled($lines));
     }
 
     /** @return list<string> the lines with anything on them */

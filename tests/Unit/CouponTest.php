@@ -21,7 +21,7 @@ final class CouponTest extends TestCase
     {
         self::assertEquals($coupon, Coupon::written($line, new Currency('CAD')));
         self::assertSame($line, $coupon->line(new Currency('CAD')));
-        self::assertEquals($coupon, Coupon::read(get_object_vars($coupon)));
+        self::assertEquals($coupon, Coupon::read($coupon->stored()));
     }
 
     #[TestWith(['A'])]

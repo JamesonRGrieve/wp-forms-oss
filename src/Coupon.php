@@ -44,6 +44,12 @@ final readonly class Coupon
         return new self($code, $percent, is_numeric($off) ? max(0, $currency->smallest((float) $off) ?? 0) : 0, $until, (int) $most);
     }
 
+    /** @return array<string, float|int|string> */
+    public function stored(): array
+    {
+        return ['code' => $this->code, 'percent' => $this->percent, 'amount' => $this->amount, 'until' => $this->until, 'most' => $this->most];
+    }
+
     public function line(Currency $currency): string
     {
         $off = $this->percent > 0.0 ? "{$this->percent}%" : number_format($currency->amount($this->amount), $currency->decimals, '.', '');
