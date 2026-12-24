@@ -346,7 +346,7 @@ final class GravityForm
      */
     private function to(array $email, array $conditions, string $name): array
     {
-        $to = $email['to'] ?? '';
+        $to = Stored::text($email['to'] ?? '');
         if (($email['toType'] ?? '') === 'field') {
             return [['to_field' => Stored::number($email['toField'] ?? $to), 'conditions' => $conditions]];
         }
@@ -396,7 +396,7 @@ final class GravityForm
                 continue;
             }
             $name = Stored::text($one['name'] ?? '');
-            $kind = $one['type'] ?? 'message';
+            $kind = Stored::text($one['type'] ?? 'message');
             $address = match ($kind) {
                 'page' => ($this->page)(Stored::number($one['pageId'] ?? 0)),
                 'redirect' => Stored::text($one['url'] ?? ''),

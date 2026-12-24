@@ -222,6 +222,7 @@ final class GravityImportTest extends WordPressTestCase
         self::assertSame(1, self::database()->insert(self::database()->prefix . $table, $row));
     }
 
+    /** @param literal-string $query */
     private static function query(string $query, string $table): void
     {
         $wpdb = self::database();

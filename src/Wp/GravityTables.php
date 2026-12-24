@@ -76,7 +76,11 @@ final class GravityTables
         return $values;
     }
 
-    /** @return list<array<array-key, mixed>> */
+    /**
+     * @param literal-string $query
+     *
+     * @return list<array<array-key, mixed>>
+     */
     private static function rows(string $query, string $table, int ...$values): array
     {
         $wpdb = self::database();

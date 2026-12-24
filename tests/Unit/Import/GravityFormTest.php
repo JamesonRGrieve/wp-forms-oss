@@ -18,6 +18,7 @@ use PHPUnit\Framework\TestCase;
 
 final class GravityFormTest extends TestCase
 {
+    /** @param array<string, mixed> $field */
     #[TestWith([['type' => 'text'], FieldType::Text])]
     #[TestWith([['type' => 'textarea'], FieldType::Paragraph])]
     #[TestWith([['type' => 'multi_choice', 'inputType' => 'checkbox'], FieldType::Checkboxes])]

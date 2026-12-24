@@ -67,7 +67,7 @@ final readonly class GravityEntry
                 $answers[$id] = ['label' => $labels[$id] ?? '', 'answers' => [$this->values[$name]]];
             }
         }
-        $paid = $this->row['payment_amount'] ?? null;
+        $paid = Stored::text($this->row['payment_amount'] ?? '');
         $total = is_numeric($paid) ? $currency->smallest((float) $paid) : $total;
 
         return new Entry($form, $answers, $total, $total === null ? '' : $currency->code, sent: Stored::text($this->row['date_created'] ?? ''), payment: $this->payment());
@@ -139,8 +139,8 @@ final readonly class GravityEntry
      */
     private static function several(array $field, string $whole): array
     {
-        $list = json_decode($whole, true);
-        if (is_array($list)) {
+        $list = self::json($whole);
+        if ($list !== null) {
             return array_values(Stored::texts($list));
         }
         $values = array_map(static fn(mixed $choice): string => Stored::text(Stored::list($choice)['value'] ?? ''), Stored::list($field['choices'] ?? []));
@@ -152,18 +152,39 @@ final readonly class GravityEntry
     /** @return list<string> */
     private static function addresses(string $whole): array
     {
-        $list = json_decode($whole, true);
+        $list = self::json($whole);
 
-        return is_array($list) ? array_values(Stored::texts($list)) : [explode('|:|', $whole)[0]];
+        return $list !== null ? array_values(Stored::texts($list)) : [explode('|:|', $whole)[0]];
     }
 
     /** One row on each line, as our tables are kept. */
     private static function rows(string $whole): string
     {
-        // Only lists and texts: an object in it could run code.
-        $rows = str_starts_with($whole, 'a:') ? @unserialize($whole, ['allowed_classes' => false]) : json_decode($whole, true);
+        $rows = str_starts_with($whole, 'a:') ? self::unserialized($whole) : self::json($whole);
 
-        return is_array($rows) ? implode("\n", array_map(static fn(mixed $row): string => is_array($row) ? implode(' / ', Stored::texts($row)) : Stored::text($row), $rows)) : $whole;
+        return $rows !== null ? implode("\n", array_map(static fn(mixed $row): string => is_array($row) ? implode(' / ', Stored::texts($row)) : Stored::text($row), $rows)) : $whole;
+    }
+
+    /** @return ?array<array-key, mixed> null when it's no list */
+    private static function json(string $whole): ?array
+    {
+        $list = Stored::list(json_decode($whole, true));
+
+        return $list === [] && trim($whole) !== '[]' ? null : $list;
+    }
+
+    /** @return ?array<array-key, mixed> null when it's damaged */
+    private static function unserialized(string $whole): ?array
+    {
+        set_error_handler(static fn(): bool => true); // PHP warns about a damaged one
+        try {
+            // Only lists and texts: an object in it could run code.
+            $list = Stored::list(unserialize($whole, ['allowed_classes' => false]));
+        } finally {
+            restore_error_handler();
+        }
+
+        return $list === [] && $whole !== 'a:0:{}' ? null : $list;
     }
 
     private function payment(): ?Payment
