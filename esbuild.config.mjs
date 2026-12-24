@@ -2,8 +2,8 @@
 import { build } from 'esbuild'
 
 await build({
-	entryPoints: ['src/public/*.ts'],
-	outbase: 'src/public',
+	entryPoints: ['src/admin/*.ts'],
+	outbase: 'src/admin',
 	outdir: 'assets/js',
 	bundle: true,
 	format: 'iife',

@@ -6,7 +6,7 @@ module.exports = {
 		{
 			name: 'no-orphans',
 			severity: 'warn',
-			from: { orphan: true, pathNot: ['^src/public/[^/]+\\.ts$', '__tests__'] },
+			from: { orphan: true, pathNot: ['^src/(admin|ucp)/[^/]+\\.ts$', '__tests__'] },
 			to: {},
 		},
 		{ name: 'not-to-test', severity: 'error', from: { pathNot: '__tests__' }, to: { path: '__tests__' } },

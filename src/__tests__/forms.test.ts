@@ -35,7 +35,7 @@ describe('a form that is being filled in', () => {
 			'<p hidden><output data-formbuilder-result="total"></output></p></form><form id="other"></form>'
 		document.querySelector('form')?.setAttribute('data-formbuilder', JSON.stringify(sent))
 		vi.resetModules()
-		await import('../public/forms')
+		await import('../admin/forms')
 	})
 
 	it('starts with what is already there', () => {

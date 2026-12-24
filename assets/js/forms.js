@@ -242,7 +242,7 @@
     }
   };
 
-  // src/public/forms.ts
+  // src/admin/forms.ts
   function follow(form) {
     const { fields, currency, decimals } = JSON.parse(form.dataset.formbuilder ?? "");
     const update = () => {
