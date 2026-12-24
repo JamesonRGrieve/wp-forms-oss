@@ -77,8 +77,8 @@ final class Saved
             return null;
         }
         $answers = [];
-        foreach (Stored::list(json_decode(Stored::text($kept), true)) as $id => $given) {
-            $answers[(int) $id] = array_values(Stored::texts(Stored::list($given)));
+        foreach (array_map(Stored::list(...), Stored::list(json_decode(Stored::text($kept), true))) as $id => $given) {
+            $answers[(int) $id] = array_values(Stored::texts($given));
         }
 
         return $answers;
