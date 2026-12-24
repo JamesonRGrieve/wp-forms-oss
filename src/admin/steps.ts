@@ -61,9 +61,9 @@ function walk(form: HTMLFormElement): void {
 	const place = document.createElement('p')
 	place.setAttribute('role', 'status')
 	const show = (): void => {
-		steps.forEach((step, number) => {
+		steps.forEach((step, index) => {
 			for (const box of step) {
-				box.style.display = number === at ? '' : 'none'
+				box.style.display = index === at ? '' : 'none'
 			}
 		})
 		const open = steps.filter(shown)
