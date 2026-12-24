@@ -247,7 +247,7 @@
     const { fields, currency, decimals } = JSON.parse(form.dataset.formbuilder ?? "");
     const update = () => {
       const filled = new FormData(form);
-      const given = (id) => filled.getAll(`formbuilder[${String(id)}][]`).filter((answer) => typeof answer === "string");
+      const given = (id) => ["formbuilder", "formbuilder_files"].flatMap((name) => filled.getAll(`${name}[${String(id)}][]`)).map((answer) => typeof answer === "string" ? answer : answer.name);
       const answers = new Answers(fields, given, decimals);
       for (const box of form.querySelectorAll("[data-formbuilder-field]")) {
         box.hidden = !answers.shows(Number(box.dataset.formbuilderField));

@@ -7,6 +7,7 @@ declare(strict_types=1);
 namespace FormBuilder\Wp;
 
 use FormBuilder\Checker;
+use FormBuilder\Currency;
 use FormBuilder\Entry;
 use FormBuilder\Form;
 use FormBuilder\Problem;
@@ -46,10 +47,11 @@ final class Sending
             return;
         }
         $this->sent = $id;
-        $this->answers = self::answers(wp_unslash($_POST[self::ANSWERS] ?? []));
+        $uploads = new Uploads($form, $_FILES);
+        $this->answers = $uploads->names() + self::answers(wp_unslash($_POST[self::ANSWERS] ?? []));
         $currency = Forms::currency($id);
         $visibility = new Visibility($form, $this->answers, $currency);
-        $this->problems = (new Checker($form, $visibility))->problems();
+        $this->problems = (new Checker($form, $visibility))->problems() + $uploads->problems($visibility);
         if ($this->problems !== []) {
             return;
         }
@@ -59,7 +61,7 @@ final class Sending
             return;
         }
         // Whoever falls into the trap is thanked like everybody else, so that they learn nothing.
-        if (Stored::text($_POST[self::TRAP] ?? '') === '' && !self::keep(Entry::of($id, $form, $visibility, $currency), $form, $visibility)) {
+        if (Stored::text($_POST[self::TRAP] ?? '') === '' && !self::keep($id, $form, $visibility, $currency, $uploads)) {
             $this->failure = __('Your answers could not be saved. Please try again.', 'wp-forms');
 
             return;
@@ -68,10 +70,17 @@ final class Sending
         wp_safe_redirect(add_query_arg(self::THANKS, $id) . "#formbuilder-{$id}", 303) && exit;
     }
 
-    private static function keep(Entry $entry, Form $form, Visibility $visibility): bool
+    private static function keep(int $of, Form $form, Visibility $visibility, Currency $currency, Uploads $uploads): bool
     {
+        $files = $uploads->keep($visibility);
+        if ($files === null) {
+            return false;
+        }
+        $entry = Entry::of($of, $form, $visibility, $currency, $files);
         $id = Entries::add($entry);
         if ($id === 0) {
+            Uploads::delete($entry->files());
+
             return false;
         }
         $unsent = Emails::send($form, $entry, $visibility);
@@ -93,6 +102,10 @@ final class Sending
             return sprintf('<p class="formbuilder__thanks" id="formbuilder-%d" role="status">%s</p>', $id, esc_html__('Thank you. Your answers were sent.', 'wp-forms'));
         }
 
+        if ($form->takesFiles() && self::cutOff()) {
+            $this->sent = $id;
+            $this->failure = __('Your files are too large together, so nothing was sent. Please send fewer or smaller ones.', 'wp-forms');
+        }
         $currency = Forms::currency($id);
         $markup = $this->sent === $id ? new Markup($id, $form, $currency, $this->answers, $this->problems, $this->failure) : new Markup($id, $form, $currency);
         if ($markup->follows()) {
@@ -101,6 +114,12 @@ final class Sending
         }
 
         return $markup->html();
+    }
+
+    /** PHP throws everything away when more was sent than it takes, and says nothing. */
+    private static function cutOff(): bool
+    {
+        return $_POST === [] && $_FILES === [] && ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && Stored::number($_SERVER['CONTENT_LENGTH'] ?? 0) > 0;
     }
 
     /** @return array<int, list<string>> */

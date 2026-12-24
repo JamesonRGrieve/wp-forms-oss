@@ -18,4 +18,7 @@ enum Problem
     case Time;
     case Choice;
     case Price;
+    case File;
+    case TooLarge;
+    case TooMany;
 }

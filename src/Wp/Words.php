@@ -82,6 +82,9 @@ final class Words
             Problem::Time => __('Please enter a time, such as 14:30.', 'wp-forms'),
             Problem::Choice => __('Please choose from the list.', 'wp-forms'),
             Problem::Price => __('Please enter an amount.', 'wp-forms'),
+            Problem::File => __('This kind of file can\'t be sent here.', 'wp-forms'),
+            Problem::TooLarge => __('This file is too large.', 'wp-forms'),
+            Problem::TooMany => __('These are too many files.', 'wp-forms'),
         };
     }
 }

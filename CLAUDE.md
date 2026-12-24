@@ -21,6 +21,8 @@ a working name (operator question #750): no public repo before it is settled. PH
 - `src/calculation` is what the browser needs of `Conditions`, `Visibility`, `Formula` and `Order`, in TypeScript;
   `src/admin/forms.ts` uses it on the page. Change both sides together: `tests/fixtures/forms.json` tests them with the
   same forms. `assets/js` is built and committed.
+- `src/Wp/Uploads` takes in files, checks what is in them and keeps them under names nobody can guess, in
+  `uploads/formbuilder` or where the filter `formbuilder_files` says. Only `EntriesPage` hands them out.
 - `Stored` gives every value that comes from WordPress its type, once, where it comes in.
 - `tests/bootstrap.php` starts a real WordPress on a temporary SQLite database.
 - `tools/ci.sh` — the gate, on a build runner lane or GitHub Actions, never on the desktop. `tools/ratchet.py` and

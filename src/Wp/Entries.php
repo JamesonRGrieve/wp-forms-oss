@@ -68,8 +68,18 @@ final class Entries
         self::database()->update(self::table(), ['unsent' => $count], ['id' => $id], ['%d'], ['%d']);
     }
 
+    public static function find(int $id): ?Entry
+    {
+        $wpdb = self::database();
+        $row = Stored::list($wpdb->get_row(Stored::text($wpdb->prepare('SELECT * FROM %i WHERE id = %d', self::table(), $id)), 'ARRAY_A'));
+
+        return $row === [] ? null : self::read($row);
+    }
+
+    /** With its files. */
     public static function delete(int $id): void
     {
+        Uploads::delete(self::find($id)?->files() ?? []);
         self::database()->delete(self::table(), ['id' => $id], ['%d']);
     }
 

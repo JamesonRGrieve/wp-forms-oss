@@ -32,8 +32,8 @@ final readonly class EditorMarkup
         }
         $types = [];
         foreach (FieldType::cases() as $type) {
-            // These aren't printed on a page yet.
-            if (!in_array($type, [FieldType::Upload, FieldType::Rows], true)) {
+            // They aren't printed on a page yet.
+            if (!in_array($type, [FieldType::Rows], true)) {
                 $types[$type->value] = Words::type($type);
             }
         }
@@ -59,6 +59,8 @@ final readonly class EditorMarkup
             $sells ? self::box("{$name}[own_price]", __('Visitors choose the price', 'wp-forms'), $field->ownPrice) : '',
             $sells || $field->type === FieldType::Number ? self::line("{$name}[formula]", __('Calculate it, such as {3} * 1.5, where 3 is the number of a field', 'wp-forms'), $field->formula) : '',
             $chooses || $field->type === FieldType::Quantity ? self::choose("{$name}[product]", __('Belongs to the product', 'wp-forms'), [0 => '—'] + $this->names(static fn(Field $other): bool => $other->type === FieldType::Product), $field->product) : '',
+            $field->type === FieldType::Upload ? self::line("{$name}[extensions]", __('Kinds of files, such as pdf, docx (empty for pictures and PDF)', 'wp-forms'), implode(', ', $field->extensions)) : '',
+            $field->type === FieldType::Upload ? self::line("{$name}[files]", __('How many files at most', 'wp-forms'), (string) $field->files) : '',
             self::line("{$name}[place]", __('Place in the form', 'wp-forms'), (string) $place),
             $this->conditions($name, $field->conditions, $field->id),
             self::box("{$name}[delete]", __('Delete this field', 'wp-forms'), false),

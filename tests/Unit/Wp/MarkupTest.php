@@ -39,6 +39,8 @@ final class MarkupTest extends WordPressTestCase
         yield 'product with choices' => [['type' => 'product'] + $choices, [], 'type="radio"'];
         yield 'product at any price' => [['type' => 'product', 'own_price' => true], [], '<input type="text"'];
         yield 'product' => [['type' => 'product'], [], '<p>The <em>label</em></p>'];
+        yield 'files' => [['type' => 'upload', 'files' => 3, 'extensions' => ['pdf', 'docx']], [], '<input type="file" name="formbuilder_files[1][]" id="formbuilder-9-1-0" accept=".pdf,.docx" multiple>'];
+        yield 'one file' => [['type' => 'upload'], [], 'accept=".jpg,.jpeg,.png,.webp,.heic,.pdf"><br><small>At most 1, up to '];
         yield 'section' => [['type' => 'section'], [], '<h3>The <em>label</em></h3>'];
         yield 'html' => [['type' => 'html', 'label' => '<em>Hi</em><script>x</script>'], [], '<em>Hi</em></div>'];
     }
@@ -84,6 +86,8 @@ final class MarkupTest extends WordPressTestCase
             'price' => 0,
             'ownPrice' => true,
             'product' => 0,
+            'extensions' => [],
+            'files' => 1,
         ], Stored::list($sent['fields'])[1]);
         self::assertStringNotContainsString('data-formbuilder=', self::html([['id' => 1, 'type' => 'text']], []));
     }
@@ -107,7 +111,7 @@ final class MarkupTest extends WordPressTestCase
     public function testEveryQuestionHasALabelOrALegend(): void
     {
         foreach (FieldType::cases() as $type) {
-            if ($type->asks() && !in_array($type, [FieldType::Hidden, FieldType::Upload, FieldType::Rows, FieldType::Product], true)) {
+            if ($type->asks() && !in_array($type, [FieldType::Hidden, FieldType::Rows, FieldType::Product], true)) {
                 self::assertMatchesRegularExpression('/<(?:label for="formbuilder-9-1-0"|legend)>Who/', self::html([['id' => 1, 'type' => $type->value, 'label' => 'Who']], []), $type->name);
             }
         }

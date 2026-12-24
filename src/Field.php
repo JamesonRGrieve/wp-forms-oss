@@ -12,7 +12,11 @@ namespace FormBuilder;
  */
 final readonly class Field
 {
-    /** @param list<Choice> $choices */
+    /**
+     * @param list<Choice> $choices
+     * @param list<string> $extensions the kinds of files it takes, such as pdf; none for the usual ones
+     * @param int $files how many it takes
+     */
     public function __construct(
         public int $id,
         public FieldType $type,
@@ -24,6 +28,8 @@ final readonly class Field
         public int $price = 0,
         public bool $ownPrice = false,
         public int $product = 0,
+        public array $extensions = [],
+        public int $files = 1,
     ) {}
 
     public static function read(mixed $stored): ?self
@@ -43,6 +49,8 @@ final readonly class Field
             Stored::number($stored['price'] ?? 0),
             ($stored['own_price'] ?? false) === true,
             Stored::number($stored['product'] ?? 0),
+            array_values(Stored::texts(Stored::list($stored['extensions'] ?? []))),
+            max(1, Stored::number($stored['files'] ?? 1)),
         );
     }
 }

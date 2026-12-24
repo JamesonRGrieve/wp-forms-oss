@@ -30,6 +30,11 @@ final readonly class Form
         return new self(Stored::text($stored['title'] ?? ''), $fields, $emails);
     }
 
+    public function takesFiles(): bool
+    {
+        return array_any($this->fields, static fn(Field $field): bool => $field->type === FieldType::Upload);
+    }
+
     /** @return list<Field> the page and the section a field stands in: hidden with them, it is hidden too */
     public function around(int $id): array
     {

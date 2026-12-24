@@ -13,6 +13,7 @@ use FormBuilder\Stored;
 final class EntriesPage
 {
     public const DELETE = 'formbuilder_delete';
+    public const FILE = 'formbuilder_file';
     public const PAGE = 'formbuilder';
     private const AT_ONCE = 20;
 
@@ -22,6 +23,7 @@ final class EntriesPage
             add_menu_page(__('Forms', 'wp-forms'), __('Forms', 'wp-forms'), 'manage_options', self::PAGE, self::show(...), 'dashicons-feedback', 26);
         });
         add_action('admin_post_' . self::DELETE, self::delete(...));
+        add_action('admin_post_' . self::FILE, self::file(...));
     }
 
     private static function show(): void
@@ -68,13 +70,17 @@ final class EntriesPage
 
     private static function row(Entry $entry): void
     {
-        $answers = array_map(static fn(array $answer): string => '<dt><strong>' . esc_html($answer['label']) . '</strong></dt><dd>' . nl2br(esc_html(Words::answers($answer['answers']))) . '</dd>', $entry->answers);
+        $answers = '';
+        foreach ($entry->answers as $id => $answer) {
+            $files = array_map(static fn(int $at): string => sprintf('<a href="%s">%s</a>', esc_url(admin_url('admin-post.php?action=' . self::FILE . "&entry={$entry->id}&field={$id}&at={$at}")), esc_html($answer['answers'][$at] ?? '')), array_keys($answer['files'] ?? []));
+            $answers .= '<dt><strong>' . esc_html($answer['label']) . '</strong></dt><dd>' . ($files === [] ? nl2br(esc_html(Words::answers($answer['answers']))) : implode(', ', $files)) . '</dd>';
+        }
         $format = Stored::text(get_option('date_format')) . ' ' . Stored::text(get_option('time_format'));
         printf(
             '<tr><td>%s%s</td><td><dl>%s</dl></td><td>%s</td><td><form method="post" action="%s"><input type="hidden" name="action" value="%s"><input type="hidden" name="entry" value="%d"><input type="hidden" name="form" value="%d">%s<button type="submit" class="button-link button-link-delete">%s</button></form></td></tr>',
             esc_html(get_date_from_gmt($entry->sent, $format)),
             $entry->unsent === 0 ? '' : '<br><strong>' . esc_html__('An email about this could not be sent.', 'wp-forms') . '</strong>',
-            implode('', $answers),
+            $answers,
             $entry->total === null ? '' : esc_html(Words::money($entry->total, $entry->currency)),
             esc_url(admin_url('admin-post.php')),
             esc_attr(self::DELETE),
@@ -83,6 +89,20 @@ final class EntriesPage
             wp_nonce_field(self::DELETE . $entry->id, display: false),
             esc_html__('Delete', 'wp-forms'),
         );
+    }
+
+    /** Always as a download, and never as what it claims to be: it comes from a stranger. */
+    private static function file(): void
+    {
+        $answer = current_user_can('manage_options') ? Entries::find(Stored::number($_GET['entry'] ?? 0))->answers[Stored::number($_GET['field'] ?? 0)] ?? null : null;
+        $at = Stored::number($_GET['at'] ?? 0);
+        $path = Uploads::path($answer['files'][$at] ?? '');
+        if ($path === null) {
+            wp_die(esc_html__('This file is not there.', 'wp-forms'), '', ['response' => 404]);
+        }
+        $name = rawurlencode($answer['answers'][$at] ?? '');
+        headers_sent() || array_map(header(...), ['Content-Type: application/octet-stream', 'X-Content-Type-Options: nosniff', "Content-Disposition: attachment; filename*=UTF-8''{$name}", 'Content-Length: ' . (int) filesize($path)]);
+        readfile($path);
     }
 
     private static function delete(): void

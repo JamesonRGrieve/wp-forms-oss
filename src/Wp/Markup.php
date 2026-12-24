@@ -12,6 +12,7 @@ use FormBuilder\Field;
 use FormBuilder\FieldType;
 use FormBuilder\Form;
 use FormBuilder\Problem;
+use FormBuilder\Stored;
 
 /** A form as HTML that works without any script. */
 final readonly class Markup
@@ -38,12 +39,12 @@ final readonly class Markup
         $data = ['fields' => array_values($this->form->fields), 'currency' => $this->currency->code, 'decimals' => $this->currency->decimals];
         $failure = match (true) {
             $this->failure !== '' => $this->failure,
-            $this->problems !== [] => __('Some answers need another look.', 'wp-forms'),
+            $this->problems !== [] => __('Some answers need another look.', 'wp-forms') . ($this->form->takesFiles() ? ' ' . __('Please choose your files again.', 'wp-forms') : ''),
             default => '',
         };
 
         return sprintf(
-            '<form class="formbuilder" id="formbuilder-%1$d" method="post" action="#formbuilder-%1$d" novalidate%7$s>%2$s%3$s%4$s<p><button type="submit" name="%5$s" value="%1$d" class="wp-element-button">%6$s</button></p></form>',
+            '<form class="formbuilder" id="formbuilder-%1$d" method="post" action="#formbuilder-%1$d" novalidate%7$s%8$s>%2$s%3$s%4$s<p><button type="submit" name="%5$s" value="%1$d" class="wp-element-button">%6$s</button></p></form>',
             $this->id,
             $failure === '' ? '' : '<p class="formbuilder__failure" role="alert">' . esc_html($failure) . '</p>',
             $fields,
@@ -52,6 +53,7 @@ final readonly class Markup
             Sending::BUTTON,
             esc_html__('Send', 'wp-forms'),
             $this->follows() ? ' data-formbuilder="' . esc_attr((string) wp_json_encode($data, JSON_HEX_AMP)) . '"' : '',
+            $this->form->takesFiles() ? ' enctype="multipart/form-data"' : '',
         );
     }
 
@@ -61,7 +63,8 @@ final readonly class Markup
             FieldType::Section, FieldType::Page => $field->label === '' ? '' : '<h3>' . esc_html($field->label) . '</h3>',
             FieldType::Html => wp_kses_post($field->label),
             FieldType::Total => $this->result($field, 'total'),
-            FieldType::Upload, FieldType::Rows => '',
+            FieldType::Rows => '',
+            FieldType::Upload => $this->single($field, $this->files($field)),
             FieldType::Hidden => $this->input($field, 'hidden', 0),
             FieldType::Radio, FieldType::Checkboxes, FieldType::Consent => $this->group($field, $this->boxes($field)),
             FieldType::Name => $this->group($field, $this->parts($field, [__('First name', 'wp-forms'), __('Last name', 'wp-forms')], ['given-name', 'family-name'])),
@@ -134,6 +137,21 @@ final readonly class Markup
         ), $choices, array_keys($choices));
 
         return implode('', $boxes);
+    }
+
+    private function files(Field $field): string
+    {
+        return sprintf(
+            '<input type="file" name="%s[%d][]" id="%s" accept="%s"%s%s><br><small>%s</small>',
+            Uploads::NAME,
+            $field->id,
+            $this->name($field, 0),
+            esc_attr('.' . implode(',.', Uploads::kinds($field))),
+            $field->files > 1 ? ' multiple' : '',
+            $this->described($field),
+            /* translators: 1: a number of files, 2: a size such as 8 MB, 3: kinds of files such as pdf */
+            esc_html(sprintf(__('At most %1$d, up to %2$s each: %3$s', 'wp-forms'), $field->files, Stored::text(size_format(wp_max_upload_size())), implode(', ', Uploads::kinds($field)))),
+        );
     }
 
     private function dropdown(Field $field): string

@@ -20,7 +20,7 @@ abstract class WordPressTestCase extends TestCase
         foreach (get_posts(['post_type' => Forms::TYPE, 'post_status' => 'any', 'numberposts' => -1]) as $post) {
             wp_delete_post($post->ID, true);
         }
-        $_POST = $_GET = [];
+        $_POST = $_GET = $_FILES = [];
         wp_dequeue_script('formbuilder');
         remove_all_filters('wp_redirect');
         remove_all_filters('query');

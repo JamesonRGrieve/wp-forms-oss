@@ -54,7 +54,7 @@ final class EntriesPageTest extends WordPressTestCase
         Forms::add('A form', []);
         $id = Forms::add('Busy', []);
         foreach (range(1, 21) as $number) {
-            Entries::add(new Entry($id, [1 => ['label' => 'Number', 'answers' => ["no. {$number}!"]]]));
+            Entries::add(new Entry($id, [1 => ['label' => 'Number', 'answers' => ["no. {$number}!"]], 2 => ['label' => 'Plan', 'answers' => ['a&b.pdf'], 'files' => ['x']]]));
         }
         $_GET = ['form' => (string) $id];
         $first = self::shown();
@@ -63,6 +63,7 @@ final class EntriesPageTest extends WordPressTestCase
 
         self::assertStringContainsString('paged=2', $first);
         self::assertStringContainsString('no. 21!', $first);
+        self::assertMatchesRegularExpression('/action=formbuilder_file&#038;entry=\d+&#038;field=2&#038;at=0">a&amp;b.pdf</', $first);
         self::assertStringNotContainsString('no. 1!', $first);
         self::assertStringContainsString('no. 1!', $second);
         self::assertStringNotContainsString('An email', $first);

@@ -41,6 +41,13 @@ final class DraftTest extends TestCase
         ], $form['fields']);
     }
 
+    public function testFiles(): void
+    {
+        $form = self::draft()->of(['fields' => [['id' => 1, 'type' => 'upload']]], ['fields' => [1 => ['files' => '0', 'extensions' => ' .PDF, docx;']]]);
+
+        self::assertEquals([['id' => 1, 'type' => 'upload', 'files' => 1, 'extensions' => ['pdf', 'docx']]], $form['fields']);
+    }
+
     public function testMovesDeletesAndAdds(): void
     {
         $draft = self::draft();

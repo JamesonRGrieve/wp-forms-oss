@@ -13,7 +13,9 @@ function follow(form: HTMLFormElement): void {
 	const update = (): void => {
 		const filled = new FormData(form)
 		const given = (id: number): string[] =>
-			filled.getAll(`formbuilder[${String(id)}][]`).filter((answer) => typeof answer === 'string')
+			['formbuilder', 'formbuilder_files']
+				.flatMap((name) => filled.getAll(`${name}[${String(id)}][]`))
+				.map((answer) => (typeof answer === 'string' ? answer : answer.name))
 		const answers = new Answers(fields, given, decimals)
 		for (const box of form.querySelectorAll<HTMLElement>('[data-formbuilder-field]')) {
 			box.hidden = !answers.shows(Number(box.dataset.formbuilderField))
