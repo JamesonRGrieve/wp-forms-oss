@@ -95,7 +95,7 @@ final readonly class Draft
             $parts = array_map(static fn(string $part): string => trim(str_replace('\\|', '|', $part)), preg_split('/(?<!\\\\)\|/', $line) ?: [$line]);
             $price = $parts[2] ?? '0';
             // What isn't a price is part of the text, instead of something that is quietly free.
-            [$text, $value, $price] = count($parts) < 4 && is_numeric($price) ? [$parts[0] ?? '', $parts[1] ?? '', $price] : [$line, '', '0'];
+            [$text, $value, $price] = count($parts) < 4 && is_numeric($price) ? [$parts[0], $parts[1] ?? '', $price] : [$line, '', '0'];
             $choices[] = ['text' => $text, 'value' => $value === '' ? $text : $value, 'price' => max(0, $this->currency->smallest((float) $price) ?? 0)];
         }
 
