@@ -43,7 +43,7 @@ final class Order
     }
 
     /** The result of a calculated field, or null. */
-    private function calculated(Field $field): ?float
+    public function calculated(Field $field): ?float
     {
         if (isset($this->busy[$field->id])) {
             return null;

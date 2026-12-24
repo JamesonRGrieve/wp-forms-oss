@@ -7,6 +7,7 @@ declare(strict_types=1);
 namespace FormBuilder\Tests\Unit;
 
 use FormBuilder\Checker;
+use FormBuilder\Currency;
 use FormBuilder\Form;
 use FormBuilder\Problem;
 use FormBuilder\Visibility;
@@ -89,6 +90,6 @@ final class CheckerTest extends TestCase
     {
         $form = Form::read(['fields' => $fields]);
 
-        return (new Checker($form, new Visibility($form, $answers)))->problems();
+        return (new Checker($form, new Visibility($form, $answers, new Currency('CAD'))))->problems();
     }
 }

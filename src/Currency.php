@@ -26,7 +26,7 @@ final readonly class Currency
     /** Null for an amount no computer counts exactly any more. */
     public function smallest(float $amount): ?int
     {
-        $units = round($amount * 10 ** $this->decimals);
+        $units = round($amount * (float) 10 ** $this->decimals);
 
         return abs($units) < 2 ** 53 ? (int) $units : null;
     }

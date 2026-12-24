@@ -80,6 +80,26 @@ final class OrderTest extends TestCase
         self::assertNull(self::order([['id' => 1, 'type' => 'product', 'price' => 2 ** 50], self::HOW_MANY], [3 => ['999999999']])->total());
     }
 
+    public function testAConditionOnACalculatedFieldIgnoresWhatTheBrowserSent(): void
+    {
+        $fields = [
+            self::COFFEE,
+            self::HOW_MANY,
+            ['id' => 4, 'type' => 'number', 'formula' => '{3} * 10'],
+            ['id' => 5, 'type' => 'product', 'formula' => '-10', 'conditions' => ['rules' => [['field' => 4, 'operator' => '>', 'value' => '45']]]],
+        ];
+
+        self::assertSame(1450, self::order($fields, [1 => ['bag'], 3 => ['1'], 4 => ['999']])->total());
+        self::assertSame(5 * 1450 - 1000, self::order($fields, [1 => ['bag'], 3 => ['5'], 4 => ['0']])->total());
+    }
+
+    public function testAFieldThatIsShownDependingOnItsOwnResult(): void
+    {
+        $fields = [['id' => 1, 'type' => 'product', 'formula' => '{2} + 1', 'conditions' => ['rules' => [['field' => 1, 'operator' => '>', 'value' => '5']]]], ['id' => 2, 'type' => 'number']];
+
+        self::assertSame([0, 1000], [self::order($fields, [2 => ['3']])->total(), self::order($fields, [2 => ['9']])->total()]);
+    }
+
     public function testADiscountLargerThanTheOrder(): void
     {
         self::assertSame(0, self::order([['id' => 1, 'type' => 'product', 'price' => 500], ['id' => 2, 'type' => 'product', 'formula' => '-20']], [])->total());
@@ -93,6 +113,6 @@ final class OrderTest extends TestCase
     {
         $form = Form::read(['fields' => $fields]);
 
-        return new Order($form, new Visibility($form, $answers), new Currency('CAD'));
+        return (new Visibility($form, $answers, new Currency('CAD')))->order;
     }
 }

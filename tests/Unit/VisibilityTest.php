@@ -6,6 +6,7 @@ declare(strict_types=1);
 
 namespace FormBuilder\Tests\Unit;
 
+use FormBuilder\Currency;
 use FormBuilder\Form;
 use FormBuilder\Visibility;
 use PHPUnit\Framework\TestCase;
@@ -18,7 +19,7 @@ final class VisibilityTest extends TestCase
 
         self::assertSame([true, true, true], self::shown($form, [1 => ['yes'], 2 => ['more']]));
         self::assertSame([true, false, false], self::shown($form, [1 => ['no'], 2 => ['more']]));
-        self::assertSame([], (new Visibility($form, [1 => ['no'], 2 => ['more']]))->answers(2));
+        self::assertSame([], (new Visibility($form, [1 => ['no'], 2 => ['more']], new Currency('CAD')))->answers(2));
     }
 
     public function testAllOrAnyOfTheRules(): void
@@ -46,7 +47,7 @@ final class VisibilityTest extends TestCase
 
     public function testAFieldThatIsNotThere(): void
     {
-        self::assertFalse((new Visibility(self::form(), []))->shows(9));
+        self::assertFalse((new Visibility(self::form(), [], new Currency('CAD')))->shows(9));
     }
 
     /** @return array<string, mixed> */
@@ -73,6 +74,6 @@ final class VisibilityTest extends TestCase
      */
     private static function shown(Form $form, array $answers): array
     {
-        return array_map((new Visibility($form, $answers))->shows(...), array_keys($form->fields));
+        return array_map((new Visibility($form, $answers, new Currency('CAD')))->shows(...), array_keys($form->fields));
     }
 }

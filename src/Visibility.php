@@ -8,15 +8,20 @@ namespace FormBuilder;
 
 /**
  * Which fields a visitor sees with these answers. An answer to a field that isn't shown doesn't count, for the other
- * fields either: somebody may have filled it in before changing their mind.
+ * fields either: somebody may have filled it in before changing their mind. The answer to a calculated field is worked
+ * out here, whatever the browser sent for it.
  */
 final class Visibility
 {
     /** @var array<int, bool> */
     private array $known = [];
+    public readonly Order $order;
 
     /** @param array<int, list<string>> $answers by the id of the field */
-    public function __construct(private readonly Form $form, private readonly array $answers) {}
+    public function __construct(private readonly Form $form, private readonly array $answers, Currency $currency)
+    {
+        $this->order = new Order($form, $this, $currency);
+    }
 
     public function shows(int $id): bool
     {
@@ -35,6 +40,15 @@ final class Visibility
     /** @return list<string> */
     public function answers(int $id): array
     {
-        return $this->shows($id) ? $this->answers[$id] ?? [] : [];
+        if (!$this->shows($id)) {
+            return [];
+        }
+        $field = $this->form->fields[$id];
+        if ($field->formula === '') {
+            return $this->answers[$id] ?? [];
+        }
+        $result = $this->order->calculated($field);
+
+        return $result === null ? [] : [(string) round($result, 6)];
     }
 }
