@@ -29,6 +29,11 @@ final readonly class Settings
         update_option(self::OPTION, ['currency' => $this->currency, 'site_key' => $this->siteKey, 'secret' => $this->secret], false);
     }
 
+    public static function delete(): void
+    {
+        delete_option(self::OPTION);
+    }
+
     /** Half of the keys would refuse everybody. */
     public function checksVisitors(): bool
     {

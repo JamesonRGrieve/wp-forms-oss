@@ -42,6 +42,17 @@ final class SettingsPageTest extends WordPressTestCase
         self::assertStringNotContainsString('hush', $html);
     }
 
+    public function testTheSecretGoesWithThePluginAndTheFormsStay(): void
+    {
+        (new Settings('EUR', 'site-1', 'hush'))->save();
+        $form = Forms::add('Order', []);
+        define('WP_UNINSTALL_PLUGIN', 'wp-forms/wp-forms.php');
+        require dirname(__DIR__, 3) . '/uninstall.php';
+
+        self::assertEquals(new Settings(), Settings::read());
+        self::assertTrue(Forms::exists($form));
+    }
+
     public function testAnEmptySecretKeepsTheOneThereIs(): void
     {
         self::save(['currency' => 'EUR', 'site_key' => 'site-1', 'secret' => 'hush']);

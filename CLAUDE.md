@@ -26,6 +26,7 @@ a working name (operator question #750): no public repo before it is settled. PH
 - `src/Wp/Turnstile` asks Cloudflare whether a visitor is a person; `src/admin/human.ts` loads its script only when
   somebody touches a form, and holds a form that is sent sooner. Test an instant submission after every change to it.
 - `src/admin/steps.ts` shows a form with pages one step at a time. The server doesn't know about steps.
+- `uninstall.php` removes the settings with the secret key; forms, entries and files stay.
 - `Stored` gives every value that comes from WordPress its type, once, where it comes in.
 - `tests/bootstrap.php` starts a real WordPress on a temporary SQLite database.
 - `tools/ci.sh` — the gate, on a build runner lane or GitHub Actions, never on the desktop. `tools/ratchet.py` and

@@ -10,3 +10,4 @@ parameters:
         - src
         - tests
         - wp-forms.php
+        - uninstall.php

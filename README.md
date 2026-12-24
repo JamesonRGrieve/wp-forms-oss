@@ -1,0 +1,62 @@
+# wp-forms
+
+Forms for WordPress: several steps, questions that depend on answers, calculated prices, file uploads and stored entries.
+Free, without a paid tier, adverts or notices.
+
+## What it does
+
+- **23 kinds of fields**: text, email, phone, website, number, date, time, name, address, choices, consent, file upload, a
+  table visitors add rows to, products with quantities and a total, sections, steps and text of your own.
+- **Conditions**: a question, a section or a whole step can wait for an answer. So can an email.
+- **Calculations** with the answers and prices, such as `{3} * 1.5`, where 3 is the number of a field.
+- **Steps** with Back and Next. The visitor hears what is missing before the next step.
+- **Emails** to you and, if you say so, to the visitor, each with its own conditions.
+- **Entries** in a table of their own, with the files, under *Forms* in the admin.
+- **Spam protection** without puzzles: a hidden field, and Cloudflare Turnstile once you enter its keys.
+
+The server works everything out again when a form is sent. A price or a skipped question that comes from the browser is
+never trusted. Forms work without JavaScript, except that visitors then see every question and no total, and that
+Turnstile needs it.
+
+## How to use it
+
+1. Go to *Forms → Add a form*. Every time you save, you can add one more field.
+2. Put the shortcode shown above the form on a page: `[formbuilder id=12]`.
+3. Under *Forms → Settings*, choose the currency and enter the Turnstile keys.
+
+## Files visitors send
+
+They are kept in `wp-content/uploads/formbuilder` under random names without an extension, and only administrators can
+download them. A `.htaccess` file closes the folder on Apache. **nginx ignores that file**, so close it there yourself:
+
+```nginx
+location ^~ /wp-content/uploads/formbuilder/ { deny all; }
+```
+
+Or keep them outside the website:
+
+```php
+add_filter('formbuilder_files', fn() => '/srv/private/form-files');
+```
+
+The filter `formbuilder_currency` changes the currency of one form; it gets the currency and the form's id.
+
+## What it doesn't do yet
+
+- Take payments. It works out and stores the total.
+- Bring over forms and entries from other form plugins.
+- Drag fields around: you give each one its place as a number.
+
+## If you delete the plugin
+
+Your settings go, the Turnstile keys included. Your forms, the entries and the files stay.
+
+## Status
+
+Not released yet. The tests run on a real WordPress; no website uses it so far.
+
+Requires WordPress 7.0 and PHP 8.3. From a copy of this repository, run `composer install --no-dev` first.
+
+## License
+
+AGPL-3.0-or-later.
