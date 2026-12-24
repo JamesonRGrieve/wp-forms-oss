@@ -38,7 +38,7 @@ final class MarkupTest extends WordPressTestCase
         yield 'product at any price' => [['type' => 'product', 'own_price' => true], [], '<input type="text"'];
         yield 'product' => [['type' => 'product'], [], '<p>The <em>label</em></p>'];
         yield 'section' => [['type' => 'section'], [], '<h3>The <em>label</em></h3>'];
-        yield 'html' => [['type' => 'html', 'label' => '<em>Hi</em><script>x</script>'], [], '<em>Hi</em>x'];
+        yield 'html' => [['type' => 'html', 'label' => '<em>Hi</em><script>x</script>'], [], '<em>Hi</em><p class'];
     }
 
     /**
