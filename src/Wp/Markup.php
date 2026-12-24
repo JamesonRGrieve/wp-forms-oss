@@ -65,7 +65,7 @@ final readonly class Markup
         };
 
         return sprintf(
-            '<form class="formbuilder" id="formbuilder-%1$d" method="post" action="#formbuilder-%1$d" novalidate%7$s%8$s%10$s>%2$s%3$s%4$s%9$s<p><button type="submit" name="%5$s" value="%1$d" class="wp-element-button">%6$s</button></p></form>',
+            '<form class="formbuilder" id="formbuilder-%1$d" method="post" action="#formbuilder-%1$d" novalidate%7$s%8$s%10$s>%2$s%3$s%4$s%9$s<p><button type="submit" name="%5$s" value="%1$d" class="wp-element-button">%6$s</button>%11$s</p></form>',
             $this->id,
             $failure === '' ? '' : '<p class="formbuilder__failure" role="alert"><strong>' . esc_html($failure) . '</strong></p>',
             $fields,
@@ -77,6 +77,7 @@ final readonly class Markup
             $this->form->takesFiles() ? ' enctype="multipart/form-data"' : '',
             $this->siteKey === '' ? '' : sprintf('<div data-formbuilder-human="%s"></div><noscript><p>%s</p></noscript>', esc_attr($this->siteKey), esc_html__('This form needs JavaScript, to keep spam out.', 'wp-forms')),
             $this->hasSteps() ? ' data-formbuilder-steps="' . esc_attr((string) wp_json_encode($steps, JSON_HEX_AMP)) . '"' : '',
+            $this->form->later ? sprintf(' <button type="submit" name="%s" value="%d" class="wp-element-button" data-formbuilder-later>%s</button>', Sending::LATER, $this->id, esc_html__('Save and go on later', 'wp-forms')) : '',
         );
     }
 

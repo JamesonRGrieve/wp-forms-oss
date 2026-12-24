@@ -79,7 +79,8 @@
     form.addEventListener(
       "submit",
       (event) => {
-        if (steps[beside(1)] !== void 0) {
+        const later = event.submitter?.hasAttribute("data-formbuilder-later") ?? false;
+        if (!later && steps[beside(1)] !== void 0) {
           event.preventDefault();
           event.stopImmediatePropagation();
           go(1);

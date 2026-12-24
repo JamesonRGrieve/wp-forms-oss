@@ -14,6 +14,7 @@ final class Plugin
         add_action('init', Entries::install(...));
         (new Sending())->register();
         Payments::register();
+        Saved::register();
         EntriesPage::register();
         EditorPage::register();
         SettingsPage::register();

@@ -188,8 +188,8 @@ final class GravityFormTest extends TestCase
         $form = self::read(['title' => 'F', 'limitEntries' => true, 'limitEntriesPeriod' => 'day', 'scheduleForm' => true, 'scheduleStart' => 'soon', 'save' => ['enabled' => true], 'button' => ['conditionalLogic' => ['rules' => []]]], $lost, ['gravityformsmailchimp', 'gravityformsstripe']);
 
         self::assertSame('stripe', $form->payment);
-        self::assertSame([Loss::Later, Loss::Condition, Loss::Closing, Loss::Closing, Loss::Payment], array_column($lost, 'loss'));
-        self::assertSame(['', 0], [$form->opening->opens, $form->opening->most]);
+        self::assertSame([Loss::Condition, Loss::Closing, Loss::Closing, Loss::Payment], array_column($lost, 'loss'));
+        self::assertSame(['', 0, true], [$form->opening->opens, $form->opening->most, $form->later]);
     }
 
     public function testLimitsAndClosing(): void

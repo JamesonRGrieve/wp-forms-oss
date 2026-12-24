@@ -12,6 +12,7 @@ use FormBuilder\Wp\EntriesPage;
 use FormBuilder\Wp\Forms;
 use FormBuilder\Wp\ImportPage;
 use FormBuilder\Wp\Payments;
+use FormBuilder\Wp\Saved;
 use FormBuilder\Wp\SettingsPage;
 use PHPUnit\Framework\TestCase;
 
@@ -22,6 +23,7 @@ abstract class WordPressTestCase extends TestCase
     {
         Forms::register();
         Entries::install();
+        Saved::install();
         foreach (get_posts(['post_type' => Forms::TYPE, 'post_status' => 'any', 'numberposts' => -1]) as $post) {
             wp_delete_post($post->ID, true);
         }
@@ -34,10 +36,13 @@ abstract class WordPressTestCase extends TestCase
         delete_option('formbuilder_settings');
         wp_clear_scheduled_hook(Payments::CHECK);
         remove_all_actions(Payments::CHECK);
+        wp_clear_scheduled_hook(Saved::FORGET);
+        remove_all_actions(Saved::FORGET);
         // Every Plugin::boot() of an earlier test added its own; a site has one.
         array_map(remove_all_actions(...), ['admin_menu', 'admin_post_' . EntriesPage::FILE, 'admin_post_' . EntriesPage::DELETE, 'admin_post_' . EditorPage::SAVE, 'admin_post_' . SettingsPage::SAVE, 'admin_post_' . ImportPage::BRING]);
         remove_all_filters('wp_redirect');
         remove_all_filters('query');
+        remove_all_filters('wp_headers');
         remove_all_filters('pre_wp_mail');
         add_filter('pre_wp_mail', '__return_true');
         remove_all_actions('template_redirect'); // WordPress's own would look for a page here

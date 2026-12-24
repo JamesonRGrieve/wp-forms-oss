@@ -98,7 +98,9 @@ function walk(form: HTMLFormElement): void {
 	form.addEventListener(
 		'submit',
 		(event) => {
-			if (steps[beside(1)] !== undefined) {
+			// Whoever goes on later needn't have finished.
+			const later = event.submitter?.hasAttribute('data-formbuilder-later') ?? false
+			if (!later && steps[beside(1)] !== undefined) {
 				event.preventDefault()
 				event.stopImmediatePropagation()
 				go(1)

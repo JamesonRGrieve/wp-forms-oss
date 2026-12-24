@@ -5,12 +5,14 @@ Free, without a paid tier, adverts or notices.
 
 ## What it does
 
-- **23 kinds of fields**: text, email, phone, website, number, date, time, name, address, choices, consent, file upload, a
+- **24 kinds of fields**: text, email, phone, website, number, date, time, name, address, choices, consent, file upload, a
   table visitors add rows to, products with quantities and a total, sections, steps and text of your own.
 - **Conditions**: a question, a section or a whole step can wait for an answer. So can an email.
 - **Calculations** with the answers and prices, such as `{3} * 1.5`, where 3 is the number of a field.
 - **Descriptions** under a question, answers filled in beforehand, and your own thanks or a page of your own afterwards,
   also depending on the answers.
+- **Save and go on later**, if you allow it: visitors get an address of their own that brings their answers back for 30 days.
+  Files aren't saved. The address is all it takes to read the answers.
 - **Coupons** with a percentage or an amount, a last day and a number of orders. The page never contains the codes.
 - **An answer of their own** instead of one of the choices.
 - **Limits**: the smallest and largest number, the longest text, and when, how often and by whom a form can be sent.
@@ -88,7 +90,7 @@ The filter `formbuilder_currency` changes the currency of one form; it gets the 
 
 ## If you delete the plugin
 
-Your settings go, the keys included. Your forms, the entries and the files stay.
+Your settings go, the keys included, and what visitors saved for later. Your forms, the entries and the files stay.
 
 ## Status
 

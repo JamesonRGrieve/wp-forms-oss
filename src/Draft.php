@@ -46,6 +46,7 @@ final readonly class Draft
         return ['fields' => $sorted, 'last' => $last] + (isset($sent['emails']) ? ['emails' => self::several($stored['emails'] ?? [], $sent['emails'], self::email(...))] : [])
             + (isset($sent['thanks']) ? ['thanks' => self::several($stored['thanks'] ?? [], $sent['thanks'], self::thanks(...))] : [])
             + (isset($sent['opening']) ? ['opening' => self::opening(Stored::list($sent['opening'])) + Stored::list($stored['opening'] ?? [])] : [])
+            + (isset($sent['later']) ? ['later' => $sent['later'] === '1'] : [])
             + (isset($sent['button']) ? ['button' => self::text($sent, 'button')] : [])
             + (isset($sent['coupons']) ? ['coupons' => $this->coupons(Stored::text($sent['coupons']))] : [])
             + (isset($sent['payment']) ? ['payment' => Stored::text($sent['payment'])] : []) + $stored;

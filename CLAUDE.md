@@ -21,6 +21,8 @@ a working name (operator question #750): no public repo before it is settled. PH
 - `Opening` says when and for whom a form can be sent. Two people at the same moment can both take the last place.
 - `Coupon` takes something off in `Order::total()`, which doesn't ask whether it can still be used: `Sending` does that
   first. The browser never gets the codes, so the total it shows is the one before the coupon.
+- `Wp/Saved` keeps unfinished answers in a table of their own, by the hash of a key that only the visitor's address has.
+  Sending the form deletes them, except when a payment follows: whoever comes back unpaid finds them again.
 - `Thanks` is what a visitor sees after sending; the first whose conditions fit. `Placeholders` puts answers into emails.
   To an address a visitor typed, only what can't be a link gets through, or anybody could mail anything to anybody.
 - `src/calculation` is what the browser needs of `Conditions`, `Visibility`, `Formula` and `Order`, in TypeScript;

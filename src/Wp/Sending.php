@@ -23,6 +23,8 @@ final class Sending
 {
     public const BUTTON = 'formbuilder_send';
     public const ANSWERS = 'formbuilder';
+    /** The button, and in an address the key to what was saved. */
+    public const LATER = 'formbuilder_later';
     public const TRAP = 'formbuilder_website';
     private const THANKS = 'formbuilder_sent';
     private const THEN = 'formbuilder_then';
@@ -39,6 +41,8 @@ final class Sending
     {
         add_action('template_redirect', $this->take(...), 1);
         add_shortcode('formbuilder', $this->show(...));
+        // A cache would show what was saved before, and other sites needn't learn the address.
+        add_filter('wp_headers', static fn(array $headers): array => isset($_GET[self::LATER]) ? ['Referrer-Policy' => 'same-origin'] + wp_get_nocache_headers() + $headers : $headers);
     }
 
     /**
@@ -55,17 +59,24 @@ final class Sending
                 wp_redirect($address, 303) && exit;
             }
         }
-        $id = Stored::number($_POST[self::BUTTON] ?? 0);
+        $later = isset($_POST[self::LATER]);
+        $id = Stored::number($_POST[$later ? self::LATER : self::BUTTON] ?? 0);
         $form = Forms::find($id);
-        if ($form === null) {
+        if ($form === null || ($later && !$form->later)) {
             return;
         }
         $this->sent = $id;
         if (!self::open($id, $form)) {
             return; // the page says so instead of showing the form
         }
+        $this->answers = self::answers(wp_unslash($_POST[self::ANSWERS] ?? []));
+        if ($later) {
+            $this->save($id);
+
+            return;
+        }
         $uploads = new Uploads($form, $_FILES);
-        $this->answers = $uploads->names() + self::answers(wp_unslash($_POST[self::ANSWERS] ?? []));
+        $this->answers = $uploads->names() + $this->answers;
         $currency = Forms::currency($id);
         $visibility = new Visibility($form, $this->answers, $currency);
         $this->problems = (new Checker($form, $visibility))->problems() + $uploads->problems($visibility) + self::coupons($id, $form, $visibility);
@@ -100,18 +111,41 @@ final class Sending
             if ($unsent > 0) {
                 Entries::unsent($entry->id, $unsent);
             }
+            Saved::forget(self::key());
         }
         $then = $form->thanked($visibility);
         $address = $then === null ? '' : $form->thanks[$then]->address;
         // To a page of its own, so that reloading it doesn't send the form twice.
-        wp_redirect($address === '' ? add_query_arg([self::THEN => $then ?? false, self::THANKS => $id]) . "#formbuilder-{$id}" : $address, 303) && exit;
+        wp_redirect($address === '' ? add_query_arg([self::THEN => $then ?? false, self::THANKS => $id, self::LATER => false]) . "#formbuilder-{$id}" : $address, 303) && exit;
+    }
+
+    private function save(int $id): void
+    {
+        $key = Stored::text($_POST[self::TRAP] ?? '') === '' && Turnstile::passed(Settings::read()) ? Saved::keep($id, $this->answers, self::key()) : '';
+        if ($key === '') {
+            $this->failure = __('Your answers could not be saved. Please try again.', 'wp-forms');
+
+            return;
+        }
+        wp_redirect(add_query_arg([self::LATER => $key, self::THANKS => false, self::THEN => false, Payments::PAID => false, Payments::CANCELLED => false]) . "#formbuilder-{$id}", 303) && exit;
+    }
+
+    private static function key(): string
+    {
+        return Stored::text(wp_unslash($_GET[self::LATER] ?? ''));
+    }
+
+    /** Where the visitor is. */
+    private static function page(): string
+    {
+        return set_url_scheme('http://' . Stored::text(wp_unslash($_SERVER['HTTP_HOST'] ?? '')) . Stored::text(wp_unslash($_SERVER['REQUEST_URI'] ?? '')));
     }
 
     /** @param list<Letter> $letters */
     private function pay(Form $form, Entry $entry, array $letters, Visibility $visibility): void
     {
         $emails = array_map(static fn(Field $field): string => $field->type === FieldType::Email ? Emails::address($visibility, $field->id) : '', $form->fields);
-        $page = remove_query_arg([self::THANKS, self::THEN, Payments::PAID, Payments::CANCELLED], set_url_scheme('http://' . Stored::text(wp_unslash($_SERVER['HTTP_HOST'] ?? '')) . Stored::text(wp_unslash($_SERVER['REQUEST_URI'] ?? ''))));
+        $page = remove_query_arg([self::THANKS, self::THEN, Payments::PAID, Payments::CANCELLED], self::page());
         $then = $form->thanked($visibility);
         $page = $then === null ? $page : add_query_arg(self::THEN, $then, $page);
         $address = Payments::start($form->payment, $form->title, $entry, $letters, array_values(array_filter($emails, static fn(string $email): bool => $email !== ''))[0] ?? '', $page);
@@ -174,9 +208,13 @@ final class Sending
         $currency = Forms::currency($id);
         $settings = Settings::read();
         $siteKey = $settings->checksVisitors() ? $settings->siteKey : '';
-        $markup = $this->sent === $id
-            ? new Markup($id, $form, $currency, $this->answers, $this->problems, $this->failure, $siteKey)
-            : new Markup($id, $form, $currency, $form->presets(), siteKey: $siteKey);
+        $mine = $form->later && $this->sent !== $id && str_starts_with(self::key(), "{$id}.");
+        $saved = $mine ? Saved::find($id, self::key()) : null;
+        $markup = match (true) {
+            $this->sent === $id => new Markup($id, $form, $currency, $this->answers, $this->problems, $this->failure, $siteKey),
+            $saved !== null => new Markup($id, $form, $currency, $saved, siteKey: $siteKey),
+            default => new Markup($id, $form, $currency, $form->presets(), failure: $mine ? __('What you saved is not kept any more. Please start again.', 'wp-forms') : '', siteKey: $siteKey),
+        };
         if ($markup->follows()) {
             Scripts::add('formbuilder', 'forms.js');
         }
@@ -193,7 +231,18 @@ final class Sending
             Scripts::add('formbuilder-human', 'human.js');
         }
 
-        return $markup->html();
+        return ($saved === null ? '' : self::saved($form)) . $markup->html();
+    }
+
+    private static function saved(Form $form): string
+    {
+        return sprintf(
+            '<div class="formbuilder__saved" role="status"><p><label>%s<br><input type="text" readonly value="%s" style="width:100%%;box-sizing:border-box"></label></p>%s</div>',
+            /* translators: %d: a number of days */
+            esc_html(sprintf(__('Your answers are saved for %d days, but not sent yet. Keep this address to go on later. Whoever has it can read them.', 'wp-forms'), Saved::DAYS)),
+            esc_attr(remove_query_arg([Payments::PAID, Payments::CANCELLED], self::page())),
+            $form->takesFiles() ? '<p>' . esc_html__('Files are not saved. Please choose them at the end.', 'wp-forms') . '</p>' : '',
+        );
     }
 
     /** @return array<int, Problem> */

@@ -67,6 +67,16 @@ describe('a form in steps', () => {
 		expect(open()).toStrictEqual(['1'])
 	})
 
+	it('can be saved from any step', () => {
+		const later = document.createElement('button')
+		later.dataset.formbuilderLater = ''
+		const event = new SubmitEvent('submit', { cancelable: true, submitter: later })
+		element('form').dispatchEvent(event)
+
+		expect(event.defaultPrevented).toBe(false)
+		expect(open()).toStrictEqual(['1'])
+	})
+
 	it('leaves out a step that is not shown', () => {
 		for (const id of ['2', '3']) {
 			element(`[data-formbuilder-field="${id}"]`).hidden = true

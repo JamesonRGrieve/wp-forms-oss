@@ -77,6 +77,7 @@ final class GravityForm
             'thanks' => $this->thanks(),
             'button' => Stored::text(Stored::list($this->gravity['button'] ?? [])['text'] ?? ''),
             'opening' => $this->opening(),
+            'later' => in_array(Stored::list($this->gravity['save'] ?? [])['enabled'] ?? false, [true, 1, '1'], true),
             'payment' => $this->payment($payments),
         ], 'lost' => $this->lost];
     }
@@ -504,7 +505,6 @@ final class GravityForm
     {
         $button = Stored::list(Stored::list($this->gravity['button'] ?? [])['conditionalLogic'] ?? []);
         foreach ([
-            [Loss::Later, in_array(Stored::list($this->gravity['save'] ?? [])['enabled'] ?? false, [true, 1, '1'], true)],
             [Loss::Condition, $button !== []],
         ] as [$loss, $there]) {
             if ($there) {

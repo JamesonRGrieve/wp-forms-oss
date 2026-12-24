@@ -115,7 +115,6 @@ final class ImportPage
             Loss::Email => __('This email was left out, because it was turned off or goes out at another time:', 'wp-forms'),
             Loss::Tag => __('This can\'t be filled in here and was left out:', 'wp-forms'),
             Loss::Closing => __('The form no longer closes by itself, because the date or the number for each day, week or month can\'t be used here:', 'wp-forms'),
-            Loss::Later => __('Visitors can no longer save this form and go on later:', 'wp-forms'),
             Loss::Payment => __('Enter the keys under Settings. Payments that repeat, and discounts, were left out:', 'wp-forms'),
         };
     }

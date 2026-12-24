@@ -6,6 +6,7 @@ declare(strict_types=1);
 
 namespace FormBuilder\Tests\Unit\Wp;
 
+use FormBuilder\Stored;
 use FormBuilder\Wp\Entries;
 use FormBuilder\Wp\Forms;
 use FormBuilder\Wp\Plugin;
@@ -87,6 +88,45 @@ final class SendingTest extends WordPressTestCase
         $html = do_shortcode("[formbuilder id={$id}]");
         self::assertStringContainsString('<p>See <em>you</em> soon.</p>', $html);
         self::assertStringNotContainsString('Your answers were sent', $html);
+    }
+
+    public function testGoingOnLater(): void
+    {
+        $id = Forms::save(0, 'Contact', ['fields' => [...self::FIELDS, ['id' => 9, 'type' => 'upload']], 'later' => true]);
+        self::assertStringContainsString('data-formbuilder-later>Save and go on later</button>', do_shortcode("[formbuilder id={$id}]"));
+        $target = self::later($id, [2 => ['ann@']]);
+        self::assertSame([], Entries::of($id));
+        self::assertMatchesRegularExpression("/formbuilder_later={$id}\\.[0-9a-f]{32}#formbuilder-{$id}$/", $target);
+
+        parse_str((string) parse_url($target, PHP_URL_QUERY), $_GET);
+        $_SERVER['REQUEST_URI'] = explode('#', $target)[0];
+        $_POST = [];
+        Plugin::boot();
+        do_action('template_redirect');
+        $html = do_shortcode("[formbuilder id={$id}]");
+        self::assertStringContainsString('value="ann@"', $html);
+        self::assertStringContainsString("formbuilder_later={$id}.", $html);
+        self::assertStringContainsString('Files are not saved.', $html);
+        self::assertStringNotContainsString('role="alert"', $html);
+        self::assertSame('same-origin', Stored::list(apply_filters('wp_headers', []))['Referrer-Policy'] ?? '');
+
+        self::assertSame($target, self::later($id, [1 => ['Ann']]), 'the address stays the same');
+        self::assertStringNotContainsString('formbuilder_later', self::send($id, [1 => ['Ann']]));
+        $_POST = [];
+        Plugin::boot();
+        do_action('template_redirect');
+        self::assertStringContainsString('What you saved is not kept any more.', do_shortcode("[formbuilder id={$id}]"));
+    }
+
+    public function testSavingWhatCannotBeSaved(): void
+    {
+        $id = Forms::add('Contact', self::FIELDS);
+        self::assertSame(['', []], [self::later($id, [1 => ['Ann']]), Entries::of($id)]);
+
+        Forms::save($id, 'Contact', ['fields' => self::FIELDS, 'later' => true]);
+        self::assertSame('', self::later($id, [1 => ['Ann']], [Sending::TRAP => 'x']));
+        self::assertStringContainsString('Your answers could not be saved.', do_shortcode("[formbuilder id={$id}]"));
+        self::assertSame([], apply_filters('wp_headers', []));
     }
 
     public function testACoupon(): void
@@ -172,9 +212,9 @@ final class SendingTest extends WordPressTestCase
      *
      * @return string where the visitor is sent, if anywhere
      */
-    private static function send(int $form, array $answers, array $more = [], bool $broken = false): string
+    private static function send(int $form, array $answers, array $more = [], bool $broken = false, string $button = Sending::BUTTON): string
     {
-        $_POST = [Sending::BUTTON => (string) $form, Sending::ANSWERS => $answers] + $more;
+        $_POST = [$button => (string) $form, Sending::ANSWERS => $answers] + $more;
         $target = '';
         array_map(remove_all_filters(...), ['wp_redirect', 'template_redirect']);
         add_filter('wp_redirect', static function (string $address) use (&$target): bool {
@@ -190,5 +230,14 @@ final class SendingTest extends WordPressTestCase
         remove_all_filters('query');
 
         return $target;
+    }
+
+    /**
+     * @param array<int, list<string>> $answers
+     * @param array<string, string> $more
+     */
+    private static function later(int $form, array $answers, array $more = []): string
+    {
+        return self::send($form, $answers, $more, button: Sending::LATER);
     }
 }
