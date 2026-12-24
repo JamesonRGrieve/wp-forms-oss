@@ -14,6 +14,8 @@ a working name (operator question #750): no public repo before it is settled. PH
 - `Entry` is what one visitor sent, with the labels of that moment. `src/Wp/Entries` keeps them in a table of their own.
 - `src/Wp/Sending` takes in what was sent and shows the form (`[formbuilder id=…]`); `Markup` prints it and works without
   any script. Uploads, rows and totals aren't printed yet.
+- `Email` is part of a form, `src/Wp/Emails` sends it after the entry is stored. Answers never go to an address a visitor
+  typed unless the form says so. `src/Wp/EntriesPage` is the screen where the owner reads the entries.
 - `Stored` gives every value that comes from WordPress its type, once, where it comes in.
 - `tests/bootstrap.php` starts a real WordPress on a temporary SQLite database.
 - `tools/ci.sh` — the gate, on a build runner lane or GitHub Actions, never on the desktop. `tools/ratchet.py` and

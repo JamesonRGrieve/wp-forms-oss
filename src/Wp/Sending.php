@@ -9,6 +9,7 @@ namespace FormBuilder\Wp;
 use FormBuilder\Checker;
 use FormBuilder\Currency;
 use FormBuilder\Entry;
+use FormBuilder\Form;
 use FormBuilder\Problem;
 use FormBuilder\Stored;
 use FormBuilder\Visibility;
@@ -59,13 +60,27 @@ final class Sending
             return;
         }
         // Whoever falls into the trap is thanked like everybody else, so that they learn nothing.
-        if (Stored::text($_POST[self::TRAP] ?? '') === '' && Entries::add(Entry::of($id, $form, $visibility, $currency)) === 0) {
+        if (Stored::text($_POST[self::TRAP] ?? '') === '' && !self::keep(Entry::of($id, $form, $visibility, $currency), $form, $visibility)) {
             $this->failure = __('Your answers could not be saved. Please try again.', 'wp-forms');
 
             return;
         }
         // To a page of its own, so that reloading it doesn't send the form twice.
         wp_safe_redirect(add_query_arg(self::THANKS, $id) . "#formbuilder-{$id}", 303) && exit;
+    }
+
+    private static function keep(Entry $entry, Form $form, Visibility $visibility): bool
+    {
+        $id = Entries::add($entry);
+        if ($id === 0) {
+            return false;
+        }
+        $unsent = Emails::send($form, $entry, $visibility);
+        if ($unsent > 0) {
+            Entries::unsent($id, $unsent);
+        }
+
+        return true;
     }
 
     private function show(mixed $attributes): string

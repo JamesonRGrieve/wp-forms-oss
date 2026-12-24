@@ -8,8 +8,11 @@ namespace FormBuilder;
 
 final readonly class Form
 {
-    /** @param array<int, Field> $fields in the order they are shown, by their id */
-    private function __construct(public string $title, public array $fields) {}
+    /**
+     * @param array<int, Field> $fields in the order they are shown, by their id
+     * @param list<Email> $emails
+     */
+    private function __construct(public string $title, public array $fields, public array $emails) {}
 
     public static function read(mixed $stored): self
     {
@@ -21,7 +24,10 @@ final readonly class Form
             }
         }
 
-        return new self(Stored::text($stored['title'] ?? ''), $fields);
+        // A form that says nothing about emails tells the administrator. An empty list means none.
+        $emails = array_map(Email::read(...), array_values(Stored::list($stored['emails'] ?? [[]])));
+
+        return new self(Stored::text($stored['title'] ?? ''), $fields, $emails);
     }
 
     /** @return list<Field> the page and the section a field stands in: hidden with them, it is hidden too */

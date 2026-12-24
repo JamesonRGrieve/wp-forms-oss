@@ -74,6 +74,16 @@ final class SendingTest extends WordPressTestCase
         self::assertStringContainsString('<form', do_shortcode("[formbuilder id={$other}]"));
     }
 
+    public function testAnEmailThatFailsLosesNothing(): void
+    {
+        $id = Forms::add('Contact', self::FIELDS);
+        add_filter('pre_wp_mail', '__return_false', 20);
+        $target = self::send($id, [1 => ['Ann']]);
+
+        self::assertStringContainsString('formbuilder_sent', $target);
+        self::assertSame(1, Entries::of($id)[0]->unsent);
+    }
+
     public function testNothingWasSent(): void
     {
         self::assertSame('', self::send(0, []));

@@ -23,6 +23,8 @@ abstract class WordPressTestCase extends TestCase
         $_POST = $_GET = [];
         remove_all_filters('wp_redirect');
         remove_all_filters('query');
+        remove_all_filters('pre_wp_mail');
+        add_filter('pre_wp_mail', '__return_true');
         remove_all_actions('template_redirect'); // WordPress's own would look for a page here
     }
 }

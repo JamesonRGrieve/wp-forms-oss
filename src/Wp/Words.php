@@ -6,11 +6,26 @@ declare(strict_types=1);
 
 namespace FormBuilder\Wp;
 
+use FormBuilder\Currency;
 use FormBuilder\Problem;
 
-/** What a visitor reads when an answer isn't right. */
 final class Words
 {
+    /** @param int $total in the smallest unit of the currency */
+    public static function money(int $total, string $code): string
+    {
+        $currency = new Currency($code);
+
+        return number_format_i18n($currency->amount($total), $currency->decimals) . " {$code}";
+    }
+
+    /** @param list<string> $answers */
+    public static function answers(array $answers): string
+    {
+        return implode(', ', array_filter($answers, static fn(string $answer): bool => trim($answer) !== ''));
+    }
+
+    /** What a visitor reads when an answer isn't right. */
     public static function problem(Problem $problem): string
     {
         return match ($problem) {

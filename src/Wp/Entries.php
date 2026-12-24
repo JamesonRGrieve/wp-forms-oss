@@ -30,6 +30,7 @@ final class Entries
             answers longtext NOT NULL,
             total bigint(20) DEFAULT NULL,
             currency varchar(3) NOT NULL DEFAULT '',
+            unsent int(10) unsigned NOT NULL DEFAULT 0,
             PRIMARY KEY  (id),
             KEY form_sent (form, sent)
         ) {$wpdb->get_charset_collate()};");
@@ -54,6 +55,24 @@ final class Entries
         return array_map(self::read(...), array_values(array_map(Stored::list(...), Stored::list($rows))));
     }
 
+    public static function count(int $form): int
+    {
+        $wpdb = self::database();
+
+        return Stored::number($wpdb->get_var(Stored::text($wpdb->prepare('SELECT COUNT(*) FROM %i WHERE form = %d', self::table(), $form))));
+    }
+
+    /** Notes how many emails about it couldn't be sent. */
+    public static function unsent(int $id, int $count): void
+    {
+        self::database()->update(self::table(), ['unsent' => $count], ['id' => $id], ['%d'], ['%d']);
+    }
+
+    public static function delete(int $id): void
+    {
+        self::database()->delete(self::table(), ['id' => $id], ['%d']);
+    }
+
     /** @param array<array-key, mixed> $row */
     private static function read(array $row): Entry
     {
@@ -64,6 +83,7 @@ final class Entries
             Stored::text($row['currency'] ?? ''),
             Stored::number($row['id'] ?? 0),
             Stored::text($row['sent'] ?? ''),
+            Stored::number($row['unsent'] ?? 0),
         );
     }
 
