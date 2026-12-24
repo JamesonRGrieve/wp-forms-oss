@@ -38,6 +38,23 @@ final class EmailsTest extends WordPressTestCase
         self::assertSame(['ann@example.com', 'Thank you', 'We will call you.'], [$mail['to'], $mail['subject'], $mail['message']]);
     }
 
+    public function testAnswersInsideTheText(): void
+    {
+        $email = ['subject' => "New: {Coffee:3}\n", 'text' => 'From {1} ({Name:1.2}){9}{9.1}', 'answers' => false];
+        [$mail] = self::sent([$email], self::ANSWERS);
+
+        self::assertSame(['New: Bag', 'From Ann Lee (Lee)'], [$mail['subject'], $mail['message']]);
+    }
+
+    public function testNobodyCanSendTheirOwnTextToOthers(): void
+    {
+        $answers = [1 => ['Buy at https://evil.example/now!', "Zoë O'Neil"]] + self::ANSWERS;
+        $email = ['to_field' => 2, 'text' => 'Hello {1.1}, {1.2}'];
+
+        self::assertSame("Hello Buy at https evil example now, Zoë O'Neil", self::sent([$email], $answers)[0]['message']);
+        self::assertStringContainsString('https://evil.example', Stored::text(self::sent([$email + ['answers' => true]], $answers)[0]['message']));
+    }
+
     public function testAnswersGoToTheOneWhoSentThem(): void
     {
         [$mail] = self::sent([['to' => 'shop@example.com', 'reply_field' => 2]], self::ANSWERS);

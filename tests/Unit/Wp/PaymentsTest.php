@@ -82,6 +82,20 @@ final class PaymentsTest extends WordPressTestCase
         self::assertSame([1, 2], [$this->emails, count($this->asked)], 'nobody is asked or written to twice');
     }
 
+    public function testAPageOfItsOwnComesAfterPaying(): void
+    {
+        $form = $this->order(thanks: [['text' => 'See you soon.', 'address' => 'https://shop.example/thanks']]);
+        $this->back($form, $this->returnAddress());
+        self::assertStringNotContainsString('/thanks', $this->target);
+
+        $this->session = self::PAID;
+        $html = $this->back($form, $this->returnAddress());
+
+        self::assertSame('https://shop.example/thanks', $this->target);
+        self::assertStringContainsString('Your payment has come in', $html);
+        self::assertStringContainsString('See you soon.', $html);
+    }
+
     public function testComingBackIsNoProof(): void
     {
         $form = $this->order();
@@ -165,10 +179,11 @@ final class PaymentsTest extends WordPressTestCase
         return Entries::of($form)[0]->payment?->state;
     }
 
-    private function order(string $quantity = '2'): int
+    /** @param list<array<string, string>> $thanks */
+    private function order(string $quantity = '2', array $thanks = []): int
     {
         $this->target = '';
-        $form = Forms::save(0, 'Order', ['payment' => 'stripe', 'fields' => [
+        $form = Forms::save(0, 'Order', ['payment' => 'stripe', 'thanks' => $thanks, 'fields' => [
             ['id' => 1, 'type' => 'product', 'price' => 1450],
             ['id' => 2, 'type' => 'quantity', 'product' => 1],
             ['id' => 3, 'type' => 'email'],

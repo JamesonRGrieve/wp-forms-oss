@@ -89,6 +89,8 @@ final class MarkupTest extends WordPressTestCase
             'extensions' => [],
             'files' => 1,
             'columns' => [],
+            'description' => '',
+            'preset' => '',
         ], Stored::list($sent['fields'])[1]);
         self::assertStringNotContainsString('data-formbuilder=', self::html([['id' => 1, 'type' => 'text']], []));
     }
@@ -96,6 +98,18 @@ final class MarkupTest extends WordPressTestCase
     public function testAValueComesBackAsItIsStored(): void
     {
         self::assertStringContainsString('value="a &amp;amp; b"', self::html([['id' => 1, 'type' => 'radio', 'choices' => [['text' => 'a &amp; b']]]], []));
+    }
+
+    public function testADescription(): void
+    {
+        $text = "Two\nlines <strong>bold</strong><script>x</script><h1>big</h1>";
+        $field = ['id' => 1, 'type' => 'text', 'description' => $text];
+
+        self::assertStringContainsString('aria-describedby="formbuilder-9-1-0-description"', self::html([$field], []));
+        self::assertStringContainsString("id=\"formbuilder-9-1-0-description\" style=\"display:block\">Two<br />\nlines <strong>bold</strong>xbig</small>", self::html([$field], []));
+        self::assertStringContainsString('aria-invalid="true" aria-describedby="formbuilder-9-1-0-description formbuilder-9-1-0-problem"', self::html([$field], [], [1 => Problem::Missing]));
+        self::assertStringContainsString('<h1>big</h1>', self::html([['type' => 'section'] + $field], []));
+        self::assertStringContainsString('<h1>big</h1>', self::html([['type' => 'product'] + $field], []));
     }
 
     public function testATable(): void

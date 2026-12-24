@@ -74,6 +74,28 @@ final class SendingTest extends WordPressTestCase
         self::assertStringContainsString('<form', do_shortcode("[formbuilder id={$other}]"));
     }
 
+    public function testThanksOfItsOwn(): void
+    {
+        $rules = ['rules' => [['field' => 1, 'operator' => 'is', 'value' => 'Ann']]];
+        $id = Forms::save(0, 'Contact', ['fields' => self::FIELDS, 'button' => 'Order', 'thanks' => [['address' => 'https://example.com/ann', 'conditions' => $rules], ['text' => 'See <em>you</em> soon.']]]);
+
+        self::assertSame('https://example.com/ann', self::send($id, [1 => ['Ann']]));
+        self::assertStringContainsString("formbuilder_then=1&formbuilder_sent={$id}#", self::send($id, [1 => ['Bob']]));
+        self::assertStringContainsString('>Order</button>', do_shortcode("[formbuilder id={$id}]"));
+
+        $_GET = ['formbuilder_sent' => (string) $id, 'formbuilder_then' => '1'];
+        $html = do_shortcode("[formbuilder id={$id}]");
+        self::assertStringContainsString('<p>See <em>you</em> soon.</p>', $html);
+        self::assertStringNotContainsString('Your answers were sent', $html);
+    }
+
+    public function testWhatIsFilledInBeforehand(): void
+    {
+        $id = Forms::add('Contact', [['id' => 1, 'type' => 'text', 'preset' => 'Canada']]);
+
+        self::assertStringContainsString('value="Canada"', do_shortcode("[formbuilder id={$id}]"));
+    }
+
     public function testAnEmailThatFailsLosesNothing(): void
     {
         $id = Forms::add('Contact', self::FIELDS);

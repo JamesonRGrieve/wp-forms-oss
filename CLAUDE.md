@@ -18,6 +18,8 @@ a working name (operator question #750): no public repo before it is settled. PH
   typed unless the form says so. `src/Wp/EntriesPage` is the screen where the owner reads the entries.
 - `src/Wp/EditorPage` is where the owner makes forms; `Draft` puts what it sent into the stored form and keeps whatever
   the editor didn't show. `EditorMarkup` prints it, without any script.
+- `Thanks` is what a visitor sees after sending; the first whose conditions fit. `Placeholders` puts answers into emails.
+  To an address a visitor typed, only what can't be a link gets through, or anybody could mail anything to anybody.
 - `src/calculation` is what the browser needs of `Conditions`, `Visibility`, `Formula` and `Order`, in TypeScript;
   `src/admin/forms.ts` uses it on the page. Change both sides together: `tests/fixtures/forms.json` tests them with the
   same forms. `assets/js` is built and committed.

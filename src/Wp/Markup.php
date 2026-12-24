@@ -67,7 +67,7 @@ final readonly class Markup
             // People don't see this one. Programs that fill in everything give themselves away.
             '<p class="formbuilder__trap" style="position:absolute;left:-9999px" aria-hidden="true"><label>' . esc_html__('Leave this empty', 'wp-forms') . ' <input type="text" name="' . Sending::TRAP . '" value="" tabindex="-1" autocomplete="off"></label></p>',
             Sending::BUTTON,
-            esc_html__('Send', 'wp-forms'),
+            $this->form->button === '' ? esc_html__('Send', 'wp-forms') : esc_html($this->form->button),
             $this->follows() ? ' data-formbuilder="' . esc_attr((string) wp_json_encode($data, JSON_HEX_AMP)) . '"' : '',
             $this->form->takesFiles() ? ' enctype="multipart/form-data"' : '',
             $this->siteKey === '' ? '' : sprintf('<div data-formbuilder-human="%s"></div><noscript><p>%s</p></noscript>', esc_attr($this->siteKey), esc_html__('This form needs JavaScript, to keep spam out.', 'wp-forms')),
@@ -78,7 +78,7 @@ final readonly class Markup
     private function field(Field $field): string
     {
         return match ($field->type) {
-            FieldType::Section, FieldType::Page => $field->label === '' ? '' : '<h3>' . esc_html($field->label) . '</h3>',
+            FieldType::Section, FieldType::Page => ($field->label === '' ? '' : '<h3>' . esc_html($field->label) . '</h3>') . $this->paragraph($field),
             FieldType::Html => wp_kses_post($field->label),
             FieldType::Total => $this->result($field, 'total'),
             FieldType::Rows => $this->group($field, $this->rows($field)),
@@ -94,7 +94,7 @@ final readonly class Markup
             FieldType::Product => match (true) {
                 $field->choices !== [] => $this->group($field, $this->boxes($field)),
                 $field->ownPrice => $this->single($field, $this->input($field, 'text', 0, ' inputmode="decimal"')),
-                default => '<p>' . esc_html($field->label) . '</p>',
+                default => '<p>' . esc_html($field->label) . '</p>' . $this->paragraph($field),
             },
             FieldType::Paragraph => $this->single($field, '<textarea rows="6"' . $this->attributes($field, 0) . '>' . esc_textarea($this->answer($field, 0)) . '</textarea>'),
             FieldType::Dropdown => $this->single($field, $this->dropdown($field)),
@@ -126,12 +126,12 @@ final readonly class Markup
 
     private function single(Field $field, string $control): string
     {
-        return sprintf('<p class="formbuilder__field"><label for="%s">%s</label><br>%s%s</p>', $this->name($field, 0), $this->label($field), $control, $this->problem($field));
+        return sprintf('<p class="formbuilder__field"><label for="%s">%s</label><br>%s%s</p>', $this->name($field, 0), $this->label($field), $control, $this->description($field) . $this->problem($field));
     }
 
     private function group(Field $field, string $controls): string
     {
-        return sprintf('<fieldset class="formbuilder__field" style="min-width:0"%s><legend>%s</legend>%s%s</fieldset>', $this->described($field), $this->label($field), $controls, $this->problem($field));
+        return sprintf('<fieldset class="formbuilder__field" style="min-width:0"%s><legend>%s</legend>%s%s</fieldset>', $this->described($field), $this->label($field), $controls, $this->description($field) . $this->problem($field));
     }
 
     private function label(Field $field): string
@@ -224,7 +224,20 @@ final readonly class Markup
 
     private function described(Field $field): string
     {
-        return isset($this->problems[$field->id]) ? sprintf(' aria-invalid="true" aria-describedby="%s-problem"', $this->name($field, 0)) : '';
+        $wrong = isset($this->problems[$field->id]);
+        $by = array_keys(array_filter(['description' => $field->description !== '', 'problem' => $wrong]));
+
+        return ($wrong ? ' aria-invalid="true"' : '') . ($by === [] ? '' : sprintf(' aria-describedby="%s"', implode(' ', array_map(fn(string $part): string => "{$this->name($field, 0)}-{$part}", $by))));
+    }
+
+    private function description(Field $field): string
+    {
+        return $field->description === '' ? '' : sprintf('<small class="formbuilder__description" id="%s-description" style="display:block">%s</small>', $this->name($field, 0), nl2br(wp_kses($field->description, 'data')));
+    }
+
+    private function paragraph(Field $field): string
+    {
+        return $field->description === '' ? '' : wp_kses_post(wpautop($field->description));
     }
 
     private function problem(Field $field): string

@@ -12,8 +12,10 @@ final readonly class Form
      * @param array<int, Field> $fields in the order they are shown, by their id
      * @param list<Email> $emails
      * @param string $payment who takes the money; empty when the total is only written down
+     * @param list<Thanks> $thanks
+     * @param string $button what the button says; empty for the usual
      */
-    private function __construct(public string $title, public array $fields, public array $emails, public string $payment) {}
+    private function __construct(public string $title, public array $fields, public array $emails, public string $payment, public array $thanks, public string $button) {}
 
     public static function read(mixed $stored): self
     {
@@ -28,7 +30,28 @@ final readonly class Form
         // A form that says nothing about emails tells the administrator. An empty list means none.
         $emails = array_map(Email::read(...), array_values(Stored::list($stored['emails'] ?? [[]])));
 
-        return new self(Stored::text($stored['title'] ?? ''), $fields, $emails, Stored::text($stored['payment'] ?? ''));
+        return new self(Stored::text($stored['title'] ?? ''), $fields, $emails, Stored::text($stored['payment'] ?? ''), array_map(Thanks::read(...), array_values(Stored::list($stored['thanks'] ?? []))), Stored::text($stored['button'] ?? ''));
+    }
+
+    /** @return array<int, list<string>> what is filled in before the visitor does anything, by the id of the field */
+    public function presets(): array
+    {
+        return array_map(
+            static fn(Field $field): array => $field->type === FieldType::Checkboxes ? explode("\n", $field->preset) : [$field->preset],
+            array_filter($this->fields, static fn(Field $field): bool => $field->preset !== ''),
+        );
+    }
+
+    /** @return ?int which of its thanks fits these answers; null for the usual one */
+    public function thanked(Visibility $visibility): ?int
+    {
+        foreach ($this->thanks as $at => $thanks) {
+            if ($thanks->conditions->show($visibility->answers(...))) {
+                return $at;
+            }
+        }
+
+        return null;
     }
 
     public function takesFiles(): bool

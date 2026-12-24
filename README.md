@@ -9,9 +9,12 @@ Free, without a paid tier, adverts or notices.
   table visitors add rows to, products with quantities and a total, sections, steps and text of your own.
 - **Conditions**: a question, a section or a whole step can wait for an answer. So can an email.
 - **Calculations** with the answers and prices, such as `{3} * 1.5`, where 3 is the number of a field.
+- **Descriptions** under a question, answers filled in beforehand, and your own thanks or a page of your own afterwards,
+  also depending on the answers.
 - **Steps** with Back and Next. The visitor hears what is missing before the next step.
 - **Payments** with Stripe, PayPal or Square, on their own pages: no card number comes near your site.
-- **Emails** to you and, if you say so, to the visitor, each with its own conditions.
+- **Emails** to you and, if you say so, to the visitor, each with its own conditions. `{3}` in the text is the
+  answer to field 3, and `{3.1}` the first part of a name.
 - **Entries** in a table of their own, with the files, under *Forms* in the admin.
 - **Spam protection** without puzzles: a hidden field, and Cloudflare Turnstile once you enter its keys.
 

@@ -41,7 +41,9 @@ final readonly class Draft
             $sorted[] = ['id' => ++$last, 'type' => $type->value];
         }
 
-        return ['fields' => $sorted, 'last' => $last] + (isset($sent['emails']) ? ['emails' => $this->emails($stored, Stored::list($sent['emails']))] : [])
+        return ['fields' => $sorted, 'last' => $last] + (isset($sent['emails']) ? ['emails' => self::several($stored['emails'] ?? [], $sent['emails'], self::email(...))] : [])
+            + (isset($sent['thanks']) ? ['thanks' => self::several($stored['thanks'] ?? [], $sent['thanks'], self::thanks(...))] : [])
+            + (isset($sent['button']) ? ['button' => self::text($sent, 'button')] : [])
             + (isset($sent['payment']) ? ['payment' => Stored::text($sent['payment'])] : []) + $stored;
     }
 
@@ -78,6 +80,8 @@ final readonly class Draft
 
         return array_filter([
             'label' => self::text($change, 'label'),
+            'description' => self::text($change, 'description'),
+            'preset' => self::text($change, 'preset'),
             'formula' => self::text($change, 'formula'),
             'required' => self::ticked($change, 'required'),
             'own_price' => self::ticked($change, 'own_price'),
@@ -107,31 +111,51 @@ final readonly class Draft
     }
 
     /**
-     * @param array<array-key, mixed> $stored
-     * @param array<array-key, mixed> $sent
+     * Those there were, changed or deleted, and the new one if it is to be kept.
+     *
+     * @param callable(array<array-key, mixed>): array<string, mixed> $read null for what wasn't sent
      *
      * @return list<array<array-key, mixed>>
      */
-    private function emails(array $stored, array $sent): array
+    private static function several(mixed $stored, mixed $sent, callable $read): array
     {
-        $before = array_map(Stored::list(...), Stored::list($stored['emails'] ?? []));
-        $emails = [];
-        foreach (array_map(Stored::list(...), $sent) as $at => $change) {
-            if (($change['keep'] ?? '1') !== '1' || ($change['delete'] ?? '') === '1') {
-                continue;
+        $before = array_map(Stored::list(...), Stored::list($stored));
+        $items = [];
+        foreach (array_map(Stored::list(...), Stored::list($sent)) as $at => $change) {
+            if (($change['keep'] ?? '1') === '1' && ($change['delete'] ?? '') !== '1') {
+                $items[] = array_filter($read($change), static fn(mixed $value): bool => $value !== null) + ($before[$at] ?? []);
             }
-            $emails[] = array_filter([
-                'to' => self::text($change, 'to'),
-                'to_field' => isset($change['to_field']) ? Stored::number($change['to_field']) : null,
-                'reply_field' => isset($change['reply_field']) ? Stored::number($change['reply_field']) : null,
-                'subject' => self::text($change, 'subject'),
-                'text' => self::text($change, 'text'),
-                'answers' => self::ticked($change, 'answers'),
-                'conditions' => self::conditions($change),
-            ], static fn(mixed $value): bool => $value !== null) + ($before[$at] ?? []);
         }
 
-        return $emails;
+        return $items;
+    }
+
+    /**
+     * @param array<array-key, mixed> $change
+     *
+     * @return array<string, mixed>
+     */
+    private static function email(array $change): array
+    {
+        return [
+            'to' => self::text($change, 'to'),
+            'to_field' => isset($change['to_field']) ? Stored::number($change['to_field']) : null,
+            'reply_field' => isset($change['reply_field']) ? Stored::number($change['reply_field']) : null,
+            'subject' => self::text($change, 'subject'),
+            'text' => self::text($change, 'text'),
+            'answers' => self::ticked($change, 'answers'),
+            'conditions' => self::conditions($change),
+        ];
+    }
+
+    /**
+     * @param array<array-key, mixed> $change
+     *
+     * @return array<string, mixed>
+     */
+    private static function thanks(array $change): array
+    {
+        return ['text' => self::text($change, 'text'), 'address' => self::text($change, 'address'), 'conditions' => self::conditions($change)];
     }
 
     /**

@@ -10,6 +10,7 @@ use FormBuilder\Email;
 use FormBuilder\Entry;
 use FormBuilder\Form;
 use FormBuilder\Letter;
+use FormBuilder\Placeholders;
 use FormBuilder\Stored;
 use FormBuilder\Visibility;
 
@@ -26,10 +27,15 @@ final class Emails
             if (($email->toField > 0 && $to === '') || !$email->conditions->show($visibility->answers(...))) {
                 continue;
             }
+            $answer = static function (int $field, int $part) use ($email, $entry, $visibility): string {
+                $answer = $part === 0 ? Words::answers($entry->answers[$field]['answers'] ?? []) : trim($visibility->answers($field)[$part - 1] ?? '');
+
+                return $email->toField > 0 && !$email->answers ? Placeholders::harmless($answer) : $answer;
+            };
             $letters[] = new Letter(
                 $to === '' ? Stored::text(get_option('admin_email')) : $to,
-                $email->subject === '' ? $form->title : $email->subject,
-                self::text($email, $entry),
+                $email->subject === '' ? $form->title : trim((string) preg_replace('/\s+/', ' ', Placeholders::fill($email->subject, $answer))),
+                self::text($email, $entry, Placeholders::fill($email->text, $answer)),
                 self::address($visibility, $email->replyField),
             );
         }
@@ -47,9 +53,9 @@ final class Emails
         return count(array_filter($letters, static fn(Letter $letter): bool => !wp_mail($letter->to, $letter->subject, $letter->text, $letter->reply === '' ? [] : ["Reply-To: {$letter->reply}"])));
     }
 
-    private static function text(Email $email, Entry $entry): string
+    private static function text(Email $email, Entry $entry, string $text): string
     {
-        $lines = $email->text === '' ? [] : [$email->text];
+        $lines = $text === '' ? [] : [$text];
         foreach ($email->answers ? $entry->answers : [] as $answer) {
             $lines[] = "{$answer['label']}:\n" . Words::answers($answer['answers']);
         }

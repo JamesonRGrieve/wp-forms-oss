@@ -25,6 +25,7 @@ final class Sending
     public const ANSWERS = 'formbuilder';
     public const TRAP = 'formbuilder_website';
     private const THANKS = 'formbuilder_sent';
+    private const THEN = 'formbuilder_then';
 
     private int $sent = 0;
     /** @var array<int, list<string>> */
@@ -47,6 +48,13 @@ final class Sending
     private function take(): void
     {
         $this->returned = Payments::returned(Stored::text($_GET[Payments::PAID] ?? ''));
+        if ($this->returned?->payment?->state === PaymentState::Paid && isset($_GET[self::THEN])) {
+            $address = Forms::find($this->returned->form)?->thanks[Stored::number($_GET[self::THEN])]->address ?? '';
+            // The owner of the site chose this address, here and below.
+            if ($address !== '') {
+                wp_redirect($address, 303) && exit;
+            }
+        }
         $id = Stored::number($_POST[self::BUTTON] ?? 0);
         $form = Forms::find($id);
         if ($form === null) {
@@ -90,15 +98,19 @@ final class Sending
                 Entries::unsent($entry->id, $unsent);
             }
         }
+        $then = $form->thanked($visibility);
+        $address = $then === null ? '' : $form->thanks[$then]->address;
         // To a page of its own, so that reloading it doesn't send the form twice.
-        wp_safe_redirect(add_query_arg(self::THANKS, $id) . "#formbuilder-{$id}", 303) && exit;
+        wp_redirect($address === '' ? add_query_arg([self::THEN => $then ?? false, self::THANKS => $id]) . "#formbuilder-{$id}" : $address, 303) && exit;
     }
 
     /** @param list<Letter> $letters */
     private function pay(Form $form, Entry $entry, array $letters, Visibility $visibility): void
     {
         $emails = array_map(static fn(Field $field): string => $field->type === FieldType::Email ? Emails::address($visibility, $field->id) : '', $form->fields);
-        $page = remove_query_arg([self::THANKS, Payments::PAID, Payments::CANCELLED], set_url_scheme('http://' . Stored::text(wp_unslash($_SERVER['HTTP_HOST'] ?? '')) . Stored::text(wp_unslash($_SERVER['REQUEST_URI'] ?? ''))));
+        $page = remove_query_arg([self::THANKS, self::THEN, Payments::PAID, Payments::CANCELLED], set_url_scheme('http://' . Stored::text(wp_unslash($_SERVER['HTTP_HOST'] ?? '')) . Stored::text(wp_unslash($_SERVER['REQUEST_URI'] ?? ''))));
+        $then = $form->thanked($visibility);
+        $page = $then === null ? $page : add_query_arg(self::THEN, $then, $page);
         $address = Payments::start($form->payment, $form->title, $entry, $letters, array_values(array_filter($emails, static fn(string $email): bool => $email !== ''))[0] ?? '', $page);
         if ($address === null) {
             Entries::delete($entry->id);
@@ -136,14 +148,14 @@ final class Sending
             return '';
         }
         if (Stored::number($_GET[self::THANKS] ?? 0) === $id) {
-            return sprintf('<p class="formbuilder__thanks" id="formbuilder-%d" role="status">%s</p>', $id, esc_html__('Thank you. Your answers were sent.', 'wp-forms'));
+            return self::thanks($form, $id, __('Thank you. Your answers were sent.', 'wp-forms'), false);
         }
 
         $state = $this->returned?->form === $id ? $this->returned->payment?->state : null;
         if ($state === PaymentState::Paid || $state === PaymentState::Open) {
-            return sprintf('<p class="formbuilder__thanks" id="formbuilder-%d" role="status">%s</p>', $id, $state === PaymentState::Paid
-                ? esc_html__('Thank you. Your payment has come in and your answers were sent.', 'wp-forms')
-                : esc_html__('Thank you. Your answers were sent. Your payment has not come in yet; some take a few days.', 'wp-forms'));
+            return self::thanks($form, $id, $state === PaymentState::Paid
+                ? __('Thank you. Your payment has come in and your answers were sent.', 'wp-forms')
+                : __('Thank you. Your answers were sent. Your payment has not come in yet; some take a few days.', 'wp-forms'), true);
         }
         if ($this->sent !== $id && ($state === PaymentState::Failed || Stored::number($_GET[Payments::CANCELLED] ?? 0) === $id)) {
             $this->sent = $id;
@@ -158,7 +170,7 @@ final class Sending
         $siteKey = $settings->checksVisitors() ? $settings->siteKey : '';
         $markup = $this->sent === $id
             ? new Markup($id, $form, $currency, $this->answers, $this->problems, $this->failure, $siteKey)
-            : new Markup($id, $form, $currency, siteKey: $siteKey);
+            : new Markup($id, $form, $currency, $form->presets(), siteKey: $siteKey);
         if ($markup->follows()) {
             self::script('formbuilder', 'forms.js');
         }
@@ -173,6 +185,14 @@ final class Sending
         }
 
         return $markup->html();
+    }
+
+    /** @param bool $both whether the usual words stay when the form has its own: they say whether the money came in */
+    private static function thanks(Form $form, int $id, string $usual, bool $both): string
+    {
+        $own = isset($_GET[self::THEN]) ? $form->thanks[Stored::number($_GET[self::THEN])]->text ?? '' : '';
+
+        return sprintf('<div class="formbuilder__thanks" id="formbuilder-%d" role="status">%s%s</div>', $id, $own === '' || $both ? '<p>' . esc_html($usual) . '</p>' : '', wp_kses_post(wpautop($own)));
     }
 
     /** @param non-empty-string $name */

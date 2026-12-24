@@ -61,6 +61,14 @@ final class DraftTest extends TestCase
         self::assertSame('stripe', self::draft()->of(['payment' => 'stripe'], [])['payment'] ?? '');
     }
 
+    public function testWhatVisitorsSeeAfterwards(): void
+    {
+        $form = self::draft()->of(['thanks' => [['text' => 'Old', 'from_later' => 'x']]], ['button' => ' Order ', 'thanks' => [['text' => 'New'], ['keep' => '0', 'text' => ''], ['keep' => '1', 'address' => 'https://example.com']]]);
+
+        self::assertSame('Order', $form['button'] ?? '');
+        self::assertEquals([['text' => 'New', 'from_later' => 'x'], ['address' => 'https://example.com']], $form['thanks'] ?? []);
+    }
+
     public function testMovesDeletesAndAdds(): void
     {
         $draft = self::draft();

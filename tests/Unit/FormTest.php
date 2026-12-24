@@ -7,11 +7,13 @@ declare(strict_types=1);
 namespace FormBuilder\Tests\Unit;
 
 use FormBuilder\Choice;
+use FormBuilder\Currency;
 use FormBuilder\Field;
 use FormBuilder\FieldType;
 use FormBuilder\Form;
 use FormBuilder\Operator;
 use FormBuilder\Rule;
+use FormBuilder\Visibility;
 use PHPUnit\Framework\TestCase;
 
 final class FormTest extends TestCase
@@ -30,6 +32,24 @@ final class FormTest extends TestCase
         self::assertSame(['{2:price}', 5], [$form->fields[1]->formula, $form->fields[1]->price]);
         self::assertEquals([new Rule(2, Operator::Is, 'l')], $form->fields[1]->conditions->rules);
         self::assertSame([false, true], [$form->fields[1]->conditions->all, $form->fields[1]->conditions->hides]);
+    }
+
+    public function testWhatIsFilledInBeforehand(): void
+    {
+        $form = Form::read(['fields' => [['id' => 1, 'type' => 'paragraph', 'preset' => "a\nb"], ['id' => 2, 'type' => 'checkboxes', 'preset' => "a\nb"], ['id' => 3, 'type' => 'text']]]);
+
+        self::assertSame([1 => ["a\nb"], 2 => ['a', 'b']], $form->presets());
+    }
+
+    public function testTheFirstThanksThatFits(): void
+    {
+        $form = Form::read(['fields' => [['id' => 1, 'type' => 'text']], 'thanks' => [
+            ['text' => 'A', 'conditions' => ['rules' => [['field' => 1, 'operator' => 'is', 'value' => 'a']]]],
+            ['text' => 'B', 'conditions' => ['rules' => [['field' => 1, 'operator' => 'is', 'value' => 'b']]]],
+        ]]);
+        $thanked = static fn(string $answer): ?int => $form->thanked(new Visibility($form, [1 => [$answer]], new Currency('CAD')));
+
+        self::assertSame([0, 1, null], [$thanked('a'), $thanked('b'), $thanked('c')]);
     }
 
     public function testLeavesOutWhatNobodyCanRead(): void

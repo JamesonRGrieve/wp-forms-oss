@@ -14,11 +14,14 @@ use FormBuilder\FieldType;
 use FormBuilder\Form;
 use FormBuilder\Operator;
 use FormBuilder\Rule;
+use FormBuilder\Thanks;
 
 /** The fields and emails of a form as something its owner can change. It works without any script. */
 final readonly class EditorMarkup
 {
     public const NAME = 'formbuilder_form';
+    /** What can't be filled in beforehand as one text. */
+    private const UNSET = [FieldType::Name, FieldType::Address, FieldType::Upload, FieldType::Rows, FieldType::Consent];
     private const CHOOSING = [FieldType::Dropdown, FieldType::Radio, FieldType::Checkboxes];
 
     public function __construct(private Form $form, private Draft $draft) {}
@@ -35,7 +38,7 @@ final readonly class EditorMarkup
             $types[$type->value] = Words::type($type);
         }
         $html .= '<p>' . self::choose('[add]', __('Add a field', 'wp-forms'), ['' => '—'] + $types, '') . '</p><h2>' . esc_html__('Payment', 'wp-forms') . '</h2><p>'
-            . self::choose('[payment]', __('The total is', 'wp-forms'), ['' => __('only written down', 'wp-forms'), 'stripe' => __('paid with Stripe', 'wp-forms'), 'paypal' => __('paid with PayPal', 'wp-forms'), 'square' => __('paid with Square', 'wp-forms')], $this->form->payment) . '</p><h2>' . esc_html__('Emails', 'wp-forms') . '</h2>';
+            . self::choose('[payment]', __('The total is', 'wp-forms'), ['' => __('only written down', 'wp-forms'), 'stripe' => __('paid with Stripe', 'wp-forms'), 'paypal' => __('paid with PayPal', 'wp-forms'), 'square' => __('paid with Square', 'wp-forms')], $this->form->payment) . '</p><h2>' . esc_html__('After sending', 'wp-forms') . '</h2><p>' . self::line('[button]', __('Text of the button', 'wp-forms'), $this->form->button) . '</p>' . $this->allThanks() . '<h2>' . esc_html__('Emails', 'wp-forms') . '</h2>';
         foreach ($this->form->emails as $at => $email) {
             $html .= $this->email($email, $at, self::box("[emails][{$at}][delete]", __('Delete this email', 'wp-forms'), false));
         }
@@ -51,6 +54,8 @@ final readonly class EditorMarkup
         $sells = $field->type === FieldType::Product;
         $parts = [
             $field->type === FieldType::Html ? self::area("{$name}[label]", __('Text', 'wp-forms'), $field->label) : self::line("{$name}[label]", __('Label', 'wp-forms'), $field->label),
+            in_array($field->type, [FieldType::Html, FieldType::Hidden, FieldType::Total], true) ? '' : self::area("{$name}[description]", __('Description', 'wp-forms'), $field->description),
+            $field->type->asks() && !in_array($field->type, self::UNSET, true) ? self::area("{$name}[preset]", __('Filled in beforehand. For choices the stored value, one on each line', 'wp-forms'), $field->preset) : '',
             $field->type->asks() && $field->formula === '' ? self::box("{$name}[required]", __('Has to be filled in', 'wp-forms'), $field->required) : '',
             $chooses || $sells ? self::area("{$name}[choices]", __('Choices, one on each line. With a price: text | stored value | price', 'wp-forms'), $this->draft->lines($field->choices)) : '',
             $sells ? self::line("{$name}[price]", __('Price, when there are no choices', 'wp-forms'), $this->draft->price($field->price)) : '',
@@ -68,6 +73,30 @@ final readonly class EditorMarkup
         return sprintf('<details class="postbox"><summary style="padding:1em">%d. %s (%s)</summary><div class="inside">%s</div></details>', $field->id, esc_html(wp_strip_all_tags($field->label)), esc_html(Words::type($field->type)), implode('', array_map(static fn(string $part): string => $part === '' ? '' : "<p>{$part}</p>", $parts)));
     }
 
+    /** Those there are and an empty one to fill in. */
+    private function allThanks(): string
+    {
+        $html = '<p>' . esc_html__('Of these, visitors see the first whose conditions fit. With an address they go to that page.', 'wp-forms') . '</p>';
+        $next = count($this->form->thanks);
+        foreach ([...$this->form->thanks, new Thanks()] as $at => $thanks) {
+            $name = "[thanks][{$at}]";
+            $html .= self::card([
+                $at < $next ? self::box("{$name}[delete]", __('Delete this one', 'wp-forms'), false) : self::box("{$name}[keep]", __('Add this one', 'wp-forms'), false),
+                self::area("{$name}[text]", __('Text', 'wp-forms'), $thanks->text),
+                self::line("{$name}[address]", __('Or the address of a page', 'wp-forms'), $thanks->address),
+                $this->conditions($name, $thanks->conditions, 0),
+            ]);
+        }
+
+        return $html;
+    }
+
+    /** @param list<string> $parts */
+    private static function card(array $parts): string
+    {
+        return '<div class="postbox"><div class="inside"><p>' . implode('</p><p>', $parts) . '</p></div></div>';
+    }
+
     private function email(Email $email, int $at, string $keep): string
     {
         $name = "[emails][{$at}]";
@@ -78,12 +107,12 @@ final readonly class EditorMarkup
             self::choose("{$name}[to_field]", __('Or to the address in this field', 'wp-forms'), $addresses, $email->toField),
             self::choose("{$name}[reply_field]", __('Answers go to the address in this field', 'wp-forms'), $addresses, $email->replyField),
             self::line("{$name}[subject]", __('Subject', 'wp-forms'), $email->subject),
-            self::area("{$name}[text]", __('Text', 'wp-forms'), $email->text),
+            self::area("{$name}[text]", __('Text. {3} is the answer to field 3, {3.1} the first part of a name', 'wp-forms'), $email->text),
             self::box("{$name}[answers]", __('With everything that was filled in', 'wp-forms'), $email->answers),
             $this->conditions($name, $email->conditions, 0),
         ];
 
-        return '<div class="postbox"><div class="inside"><p>' . implode('</p><p>', $parts) . '</p></div></div>';
+        return self::card($parts);
     }
 
     /** The rules there are and an empty one to fill in. */
