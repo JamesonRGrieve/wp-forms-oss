@@ -56,4 +56,16 @@ final readonly class Field
             array_values(Stored::texts(Stored::list($stored['columns'] ?? []))),
         );
     }
+
+    /**
+     * @param list<string> $given what was filled in, one row after the other
+     *
+     * @return list<list<string>> the rows with anything in them
+     */
+    public function rows(array $given): array
+    {
+        $rows = array_map(static fn(array $row): array => array_map(trim(...), $row), array_chunk($given, max(1, count($this->columns))));
+
+        return array_values(array_filter($rows, static fn(array $row): bool => implode('', $row) !== ''));
+    }
 }

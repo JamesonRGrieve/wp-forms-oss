@@ -25,7 +25,7 @@ final class EntryTest extends TestCase
             ['id' => 5, 'type' => 'section', 'label' => 'Section'],
         ], [1 => ['Ann'], 2 => ['', 'Lee'], 3 => [' '], 4 => ['x'], 5 => ['x'], 9 => ['never asked']]);
 
-        self::assertSame([1 => ['label' => 'Who', 'answers' => ['Ann']], 2 => ['label' => 'Name', 'answers' => ['', 'Lee']]], $entry->answers);
+        self::assertSame([1 => ['label' => 'Who', 'answers' => ['Ann']], 2 => ['label' => 'Name', 'answers' => ['Lee']]], $entry->answers);
         self::assertSame([null, ''], [$entry->total, $entry->currency]);
     }
 
@@ -37,11 +37,11 @@ final class EntryTest extends TestCase
         self::assertSame([['Green', 'Red & blue'], ['✓']], array_column($entry->answers, 'answers'));
     }
 
-    public function testATableIsKeptRowByRow(): void
+    public function testATableIsOneAnswerWithALineForEachRow(): void
     {
         $entry = self::entry([['id' => 1, 'type' => 'rows', 'columns' => ['Name', 'Age']]], [1 => ['Ann', ' 4', '', '', 'Bob', '']]);
 
-        self::assertSame(['Ann / 4', 'Bob / '], $entry->answers[1]['answers']);
+        self::assertSame(["Ann / 4\nBob / "], $entry->answers[1]['answers']);
     }
 
     public function testAnOrderHasATotal(): void

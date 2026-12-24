@@ -27,7 +27,7 @@ final class EmailsTest extends WordPressTestCase
         [$mail] = self::sent(null, self::ANSWERS);
 
         self::assertSame(['morgan@example.com', 'Order'], [$mail['to'], $mail['subject']]);
-        self::assertSame("Name:\nAnn, Lee\n\nEmail:\nann@example.com\n\nCoffee:\nBag\n\nTotal:\n14.50 CAD", $mail['message']);
+        self::assertSame("Name:\nAnn Lee\n\nEmail:\nann@example.com\n\nCoffee:\nBag\n\nTotal:\n14.50 CAD", $mail['message']);
         self::assertSame([], $mail['headers']);
     }
 

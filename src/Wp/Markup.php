@@ -62,7 +62,7 @@ final readonly class Markup
         return sprintf(
             '<form class="formbuilder" id="formbuilder-%1$d" method="post" action="#formbuilder-%1$d" novalidate%7$s%8$s%10$s>%2$s%3$s%4$s%9$s<p><button type="submit" name="%5$s" value="%1$d" class="wp-element-button">%6$s</button></p></form>',
             $this->id,
-            $failure === '' ? '' : '<p class="formbuilder__failure" role="alert">' . esc_html($failure) . '</p>',
+            $failure === '' ? '' : '<p class="formbuilder__failure" role="alert"><strong>' . esc_html($failure) . '</strong></p>',
             $fields,
             // People don't see this one. Programs that fill in everything give themselves away.
             '<p class="formbuilder__trap" style="position:absolute;left:-9999px" aria-hidden="true"><label>' . esc_html__('Leave this empty', 'wp-forms') . ' <input type="text" name="' . Sending::TRAP . '" value="" tabindex="-1" autocomplete="off"></label></p>',
@@ -131,7 +131,7 @@ final readonly class Markup
 
     private function group(Field $field, string $controls): string
     {
-        return sprintf('<fieldset class="formbuilder__field"%s><legend>%s</legend>%s%s</fieldset>', $this->described($field), $this->label($field), $controls, $this->problem($field));
+        return sprintf('<fieldset class="formbuilder__field" style="min-width:0"%s><legend>%s</legend>%s%s</fieldset>', $this->described($field), $this->label($field), $controls, $this->problem($field));
     }
 
     private function label(Field $field): string
@@ -158,19 +158,19 @@ final readonly class Markup
         return implode('', $boxes);
     }
 
-    /** Three rows, or those that were filled in and one more. The script adds others. */
+    /** Three rows, or those that were filled in and one more. The script adds others. A phone has to fit it too. */
     private function rows(Field $field): string
     {
         $columns = $field->columns === [] ? [$field->label] : $field->columns;
-        $rows = array_pad(array_chunk($this->answers[$field->id] ?? [], count($columns)), 3, []);
+        $rows = [...$field->rows($this->answers[$field->id] ?? []), []];
         $body = '';
-        foreach (end($rows) === [] ? $rows : [...$rows, []] as $row) {
-            $cells = array_map(fn(string $column, int $at): string => sprintf('<td><input type="text" name="%s" value="%s" aria-label="%s"></td>', $this->sent($field), esc_textarea($row[$at] ?? ''), esc_attr($column)), $columns, array_keys($columns));
+        foreach (array_pad($rows, 3, []) as $row) {
+            $cells = array_map(fn(string $column, int $at): string => sprintf('<td><input type="text" name="%s" value="%s" aria-label="%s" style="width:100%%;box-sizing:border-box"></td>', $this->sent($field), esc_textarea($row[$at] ?? ''), esc_attr($column)), $columns, array_keys($columns));
             $body .= '<tr>' . implode('', $cells) . '</tr>';
         }
         $heads = array_map(static fn(string $column): string => '<th scope="col">' . esc_html($column) . '</th>', $columns);
 
-        return sprintf('<table data-formbuilder-rows="%s"><thead><tr>%s</tr></thead><tbody>%s</tbody></table>', esc_attr__('Add a row', 'wp-forms'), implode('', $heads), $body);
+        return sprintf('<div style="overflow-x:auto"><table data-formbuilder-rows="%s" style="width:100%%"><thead><tr>%s</tr></thead><tbody>%s</tbody></table></div>', esc_attr__('Add a row', 'wp-forms'), implode('', $heads), $body);
     }
 
     private function files(Field $field): string
@@ -229,7 +229,7 @@ final readonly class Markup
 
     private function problem(Field $field): string
     {
-        return isset($this->problems[$field->id]) ? sprintf('<span class="formbuilder__problem" id="%s-problem">%s</span>', $this->name($field, 0), esc_html(Words::problem($this->problems[$field->id]))) : '';
+        return isset($this->problems[$field->id]) ? sprintf('<strong class="formbuilder__problem" id="%s-problem">%s</strong>', $this->name($field, 0), esc_html(Words::problem($this->problems[$field->id]))) : '';
     }
 
     private function answer(Field $field, int $at): string

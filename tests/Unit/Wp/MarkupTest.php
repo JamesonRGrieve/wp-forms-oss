@@ -101,10 +101,10 @@ final class MarkupTest extends WordPressTestCase
     public function testATable(): void
     {
         $field = [['id' => 1, 'type' => 'rows', 'label' => 'Children', 'columns' => ['Name', 'Age']]];
-        $html = self::html($field, [1 => ['Ann', '4', '', '', 'Bob', '6']]);
+        $html = self::html($field, [1 => ['Ann', '4', '', '', 'Bob', '6', 'Cy', '8']]);
 
         self::assertStringContainsString('<th scope="col">Name</th><th scope="col">Age</th>', $html);
-        self::assertStringContainsString('<td><input type="text" name="formbuilder[1][]" value="6" aria-label="Age"></td>', $html);
+        self::assertStringContainsString('<td><input type="text" name="formbuilder[1][]" value="6" aria-label="Age"', $html);
         self::assertSame([5, 4], [substr_count($html, '<tr>'), substr_count(self::html($field, []), '<tr>')]);
         self::assertStringContainsString('aria-label="Notes"', self::html([['id' => 1, 'type' => 'rows', 'label' => 'Notes']], []));
     }
@@ -130,11 +130,11 @@ final class MarkupTest extends WordPressTestCase
     {
         $html = self::html([['id' => 1, 'type' => 'text', 'label' => 'Who', 'required' => true], ['id' => 2, 'type' => 'radio']], [], [1 => Problem::Missing, 2 => Problem::Choice]);
 
-        self::assertStringContainsString('role="alert">Some answers need another look.', $html);
+        self::assertStringContainsString('role="alert"><strong>Some answers need another look.', $html);
         self::assertStringContainsString('<label for="formbuilder-9-1-0">Who <span class="formbuilder__required">(required)</span></label>', $html);
         self::assertStringContainsString('id="formbuilder-9-1-0" aria-invalid="true" aria-describedby="formbuilder-9-1-0-problem"', $html);
         self::assertStringContainsString('id="formbuilder-9-1-0-problem">Please fill this in.', $html);
-        self::assertStringContainsString('<fieldset class="formbuilder__field" aria-invalid="true"', $html);
+        self::assertStringContainsString('<fieldset class="formbuilder__field" style="min-width:0" aria-invalid="true"', $html);
     }
 
     public function testEveryQuestionHasALabelOrALegend(): void

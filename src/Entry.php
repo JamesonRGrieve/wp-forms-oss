@@ -28,7 +28,7 @@ final readonly class Entry
         foreach ($form->fields as $field) {
             $given = $field->type->asks() ? $visibility->answers($field->id) : [];
             if (array_any($given, static fn(string $answer): bool => trim($answer) !== '')) {
-                $answers[$field->id] = ['label' => $field->label, 'answers' => $field->type === FieldType::Rows ? self::rows($field, $given) : array_map(static fn(string $answer): string => self::words($field, $answer), $given)] + (isset($files[$field->id]) ? ['files' => $files[$field->id]] : []);
+                $answers[$field->id] = ['label' => $field->label, 'answers' => self::kept($field, $given)] + (isset($files[$field->id]) ? ['files' => $files[$field->id]] : []);
             }
         }
         $sells = array_any($form->fields, static fn(Field $field): bool => $field->type === FieldType::Product);
@@ -43,15 +43,19 @@ final readonly class Entry
     }
 
     /**
+     * A name and a table are one answer each, however many boxes they were filled in with.
+     *
      * @param list<string> $given
      *
-     * @return list<string> one for each row with anything in it
+     * @return list<string>
      */
-    private static function rows(Field $field, array $given): array
+    private static function kept(Field $field, array $given): array
     {
-        $rows = array_map(static fn(array $row): array => array_map(trim(...), $row), array_chunk($given, max(1, count($field->columns))));
-
-        return array_values(array_map(static fn(array $row): string => implode(' / ', $row), array_filter($rows, static fn(array $row): bool => implode('', $row) !== '')));
+        return match ($field->type) {
+            FieldType::Name => [implode(' ', array_filter(array_map(trim(...), $given), static fn(string $part): bool => $part !== ''))],
+            FieldType::Rows => [implode("\n", array_map(static fn(array $row): string => implode(' / ', $row), $field->rows($given)))],
+            default => array_map(static fn(string $answer): string => self::words($field, $answer), $given),
+        };
     }
 
     /** What the visitor read when choosing, instead of what the form keeps for it. */
