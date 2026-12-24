@@ -21,6 +21,11 @@ final class GravityFormTest extends TestCase
     /** @param array<string, mixed> $field */
     #[TestWith([['type' => 'text'], FieldType::Text])]
     #[TestWith([['type' => 'textarea'], FieldType::Paragraph])]
+    #[TestWith([['type' => 'date'], FieldType::Date])]
+    #[TestWith([['type' => 'time'], FieldType::Time])]
+    #[TestWith([['type' => 'phone'], FieldType::Phone])]
+    #[TestWith([['type' => 'website'], FieldType::Website])]
+    #[TestWith([['type' => 'address'], FieldType::Address])]
     #[TestWith([['type' => 'multi_choice', 'inputType' => 'checkbox'], FieldType::Checkboxes])]
     #[TestWith([['type' => 'survey', 'inputType' => 'rating'], FieldType::Radio])]
     #[TestWith([['type' => 'survey', 'inputType' => 'likert'], null])]
@@ -111,6 +116,13 @@ final class GravityFormTest extends TestCase
 
         self::assertEquals([['loss' => Loss::Formula, 'about' => "Sum: {$formula}"]], $lost);
         self::assertNull((new Order($form, new Visibility($form, [], $currency), $currency))->total());
+    }
+
+    public function testAnOldProductAsksHowManyToo(): void
+    {
+        $form = self::read(['fields' => [['id' => 1, 'type' => 'product', 'inputType' => 'singleproduct', 'inputs' => [['id' => 1.1, 'label' => 'Name']]]]]);
+
+        self::assertSame([FieldType::Quantity, 'Quantity'], [$form->fields[2]->type, $form->fields[2]->label]);
     }
 
     public function testConditions(): void
