@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const none = { rules: [], all: true, hides: false }
-const blank = { formula: '', price: 0, ownPrice: false, product: 0, choices: [], conditions: none }
+const blank = { formula: '', price: 0, ownPrice: false, other: false, product: 0, choices: [], conditions: none }
 const sent = {
 	currency: 'CAD',
 	decimals: 2,

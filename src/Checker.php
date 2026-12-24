@@ -44,7 +44,7 @@ final readonly class Checker
             FieldType::Quantity => preg_match('/^\d{1,9}(?:\.\d{1,9})?$/D', $filled[0]) === 1 ? null : Problem::Number, // less than none would lower the price
             FieldType::Date => self::written($filled[0], 'Y-m-d') ? null : Problem::Date,
             FieldType::Time => self::written($filled[0], 'H:i') ? null : Problem::Time,
-            FieldType::Dropdown, FieldType::Radio => count($filled) === 1 && self::offered($field, $filled) ? null : Problem::Choice,
+            FieldType::Dropdown, FieldType::Radio => $field->other || (count($filled) === 1 && self::offered($field, $filled)) ? null : Problem::Choice,
             FieldType::Product => self::product($field, $filled),
             FieldType::Checkboxes => self::offered($field, $filled) ? null : Problem::Choice,
             default => null,

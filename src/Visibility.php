@@ -45,7 +45,7 @@ final class Visibility
         }
         $field = $this->form->fields[$id];
         if ($field->formula === '') {
-            return $this->answers[$id] ?? [];
+            return $field->counted($this->answers[$id] ?? []);
         }
         $result = $this->order->calculated($field);
 

@@ -1039,5 +1039,72 @@
 		"answers": {},
 		"shown": [4, 5],
 		"total": 0
+	},
+	{
+		"name": "an answer of their own",
+		"fields": [
+			{
+				"id": 1,
+				"type": "radio",
+				"other": true,
+				"choices": [{ "text": "Red", "price": 0 }]
+			},
+			{
+				"id": 2,
+				"type": "text",
+				"conditions": {
+					"rules": [
+						{
+							"field": 1,
+							"operator": "is",
+							"value": "Green"
+						}
+					]
+				}
+			},
+			{
+				"id": 3,
+				"type": "text",
+				"conditions": {
+					"rules": [
+						{
+							"field": 1,
+							"operator": "is",
+							"value": ""
+						}
+					]
+				}
+			}
+		],
+		"answers": { "1": ["", "Green"] },
+		"shown": [1, 2],
+		"total": 0
+	},
+	{
+		"name": "a choice with something left over beside it",
+		"fields": [
+			{
+				"id": 1,
+				"type": "radio",
+				"other": true,
+				"choices": [{ "text": "Red", "price": 0 }]
+			},
+			{
+				"id": 2,
+				"type": "text",
+				"conditions": {
+					"rules": [
+						{
+							"field": 1,
+							"operator": "is",
+							"value": "Green"
+						}
+					]
+				}
+			}
+		],
+		"answers": { "1": ["Red", "Green"] },
+		"shown": [1],
+		"total": 0
 	}
 ]

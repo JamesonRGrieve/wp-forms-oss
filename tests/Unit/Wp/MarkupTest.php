@@ -95,6 +95,7 @@ final class MarkupTest extends WordPressTestCase
             'min' => null,
             'max' => null,
             'longest' => 0,
+            'other' => false,
         ], Stored::list($sent['fields'])[1]);
         self::assertStringNotContainsString('data-formbuilder=', self::html([['id' => 1, 'type' => 'text']], []));
     }
@@ -102,6 +103,18 @@ final class MarkupTest extends WordPressTestCase
     public function testAValueComesBackAsItIsStored(): void
     {
         self::assertStringContainsString('value="a &amp;amp; b"', self::html([['id' => 1, 'type' => 'radio', 'choices' => [['text' => 'a &amp; b']]]], []));
+    }
+
+    public function testAnAnswerOfTheirOwn(): void
+    {
+        $field = [['id' => 1, 'type' => 'radio', 'other' => true, 'choices' => [['text' => 'Red']]]];
+        $html = self::html($field, [1 => ['', 'Sea "green"']]);
+
+        self::assertStringContainsString('id="formbuilder-9-1-1" value="" checked=\'checked\'> Other</label> <input type="text" name="formbuilder[1][]" value="Sea &quot;green&quot;"', $html);
+        self::assertStringContainsString('value="Red"> Red', $html);
+        $html = self::html($field, [1 => ['Red', 'left over']]);
+        self::assertStringContainsString('value="Red" checked=\'checked\'> Red', $html);
+        self::assertStringNotContainsString('left over', $html);
     }
 
     public function testADescription(): void

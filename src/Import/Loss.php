@@ -11,7 +11,6 @@ enum Loss: string
 {
     case Field = 'field';
     case Shown = 'shown';
-    case Other = 'other';
     case Limit = 'limit';
     case Formula = 'formula';
     case Rounding = 'rounding';

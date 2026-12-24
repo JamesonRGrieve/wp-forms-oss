@@ -90,6 +90,7 @@ final readonly class Draft
             'max' => self::limit($change, 'max'),
             'longest' => isset($change['longest']) ? Stored::number($change['longest']) : null,
             'required' => self::ticked($change, 'required'),
+            'other' => self::ticked($change, 'other'),
             'own_price' => self::ticked($change, 'own_price'),
             'product' => isset($change['product']) ? Stored::number($change['product']) : null,
             'files' => isset($change['files']) ? max(1, Stored::number($change['files'])) : null,

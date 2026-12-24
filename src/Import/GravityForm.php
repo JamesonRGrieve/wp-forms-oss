@@ -145,9 +145,6 @@ final class GravityForm
         if ($type === FieldType::Product && ($input === 'hiddenproduct' || ($field['visibility'] ?? '') === 'hidden')) {
             $this->lose(Loss::Shown, $label);
         }
-        if (($field['enableOtherChoice'] ?? false) === true) {
-            $this->lose(Loss::Other, $label);
-        }
         $limits = array_filter(['maxRows', 'inputMaskValue', 'choiceLimitNumber'], static fn(string $limit): bool => !in_array($field[$limit] ?? '', ['', null, false, 0, '0'], true));
         if ($limits !== []) {
             $this->lose(Loss::Limit, $label);
@@ -170,6 +167,7 @@ final class GravityForm
             'preset' => $this->preset($type, $field, $label),
             'formula' => self::calculated($field) && in_array($type, [FieldType::Product, FieldType::Number], true) ? $this->formula($field, $label) : '',
             'price' => $type === FieldType::Product && $choices === [] ? $this->price($field['basePrice'] ?? '', $label) : 0,
+            'other' => $type === FieldType::Radio && ($field['enableOtherChoice'] ?? false) === true,
             'own_price' => $type === FieldType::Product && $input === 'price',
             'product' => in_array($field['type'] ?? '', ['quantity', 'option'], true) ? Stored::number($field['productField'] ?? 0) : 0,
             'min' => self::calculated($field) ? null : Stored::decimal($field['rangeMin'] ?? null),

@@ -34,6 +34,11 @@ final readonly class Markup
         return array_any($this->form->fields, static fn(Field $field): bool => $field->type === FieldType::Rows);
     }
 
+    public function hasOther(): bool
+    {
+        return array_any($this->form->fields, static fn(Field $field): bool => $field->other);
+    }
+
     public function hasSteps(): bool
     {
         return array_any($this->form->fields, static fn(Field $field): bool => $field->type === FieldType::Page);
@@ -155,7 +160,25 @@ final readonly class Markup
             self::required($field),
         ), $choices, array_keys($choices));
 
-        return implode('', $boxes);
+        return implode('', $boxes) . ($field->other ? $this->other($field) : '');
+    }
+
+    /** Sent empty, so that what is written beside it is the answer, with or without the script. */
+    private function other(Field $field): string
+    {
+        $given = $field->counted($this->answers[$field->id] ?? [])[0] ?? '';
+        $own = array_any($field->choices, static fn(Choice $choice): bool => $choice->value === $given) ? '' : $given;
+
+        return sprintf(
+            '<label for="%1$s"><input type="radio" name="%2$s" id="%1$s" value=""%3$s%4$s> %5$s</label> <input type="text" name="%2$s" value="%6$s" aria-label="%7$s" data-formbuilder-other="%1$s"><br>',
+            $this->name($field, count($field->choices)),
+            $this->sent($field),
+            checked($own !== '', true, false),
+            self::required($field),
+            esc_html__('Other', 'wp-forms'),
+            esc_textarea($own),
+            esc_attr__('Your own answer', 'wp-forms'),
+        );
     }
 
     /** Three rows, or those that were filled in and one more. The script adds others. A phone has to fit it too. */

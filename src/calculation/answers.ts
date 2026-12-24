@@ -20,6 +20,7 @@ export interface Field {
 	formula: string
 	price: number
 	ownPrice: boolean
+	other: boolean
 	product: number
 	choices: Choice[]
 	conditions: { rules: Rule[]; all: boolean; hides: boolean }
@@ -122,8 +123,10 @@ export class Answers {
 		if (!this.shows(id)) {
 			return []
 		}
-		if ((this.field(id)?.formula ?? '') === '') {
-			return this.given(id)
+		const field = this.field(id)
+		if (field === undefined || field.formula === '') {
+			const given = this.given(id)
+			return field?.other === true ? given.filter((answer) => answer.trim() !== '').slice(0, 1) : given
 		}
 		const found = this.calculated(id)
 

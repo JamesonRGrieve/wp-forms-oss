@@ -106,7 +106,6 @@ final class ImportPage
         return match ($loss) {
             Loss::Field => __('There is no such field here, so it was left out:', 'wp-forms'),
             Loss::Shown => __('Visitors can now see this product:', 'wp-forms'),
-            Loss::Other => __('Visitors can\'t write an answer of their own here any more:', 'wp-forms'),
             Loss::Limit => __('The limits for this answer were left out:', 'wp-forms'),
             Loss::Formula => __('This can\'t be calculated here. The form can\'t be sent until you change it, if it is a price:', 'wp-forms'),
             Loss::Rounding => __('This result isn\'t rounded any more:', 'wp-forms'),

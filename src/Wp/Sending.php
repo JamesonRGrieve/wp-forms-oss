@@ -183,6 +183,9 @@ final class Sending
         if ($markup->hasRows()) {
             Scripts::add('formbuilder-rows', 'rows.js');
         }
+        if ($markup->hasOther()) {
+            Scripts::add('formbuilder-other', 'other.js');
+        }
         if ($markup->hasSteps()) {
             Scripts::add('formbuilder-steps', 'steps.js');
         }

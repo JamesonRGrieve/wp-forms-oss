@@ -10,6 +10,7 @@ interface Stored {
 	formula?: string | undefined
 	price?: number | undefined
 	own_price?: boolean | undefined
+	other?: boolean | undefined
 	product?: number | undefined
 	choices?: { text: string; value?: string | undefined; price: number }[] | undefined
 	conditions?: { rules: Rule[]; match?: string | undefined; action?: string | undefined } | undefined
@@ -32,6 +33,7 @@ function field({
 	price = 0,
 	own_price: ownPrice = false,
 	product = 0,
+	other = false,
 	...more
 }: Stored): Field {
 	const choices = (more.choices ?? []).map((choice) => ({ value: choice.value ?? choice.text, price: choice.price }))
@@ -43,6 +45,7 @@ function field({
 		formula,
 		price,
 		ownPrice,
+		other,
 		product,
 		choices,
 		conditions: { rules, all: match !== 'any', hides: action === 'hide' },

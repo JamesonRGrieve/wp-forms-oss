@@ -11,6 +11,7 @@ Free, without a paid tier, adverts or notices.
 - **Calculations** with the answers and prices, such as `{3} * 1.5`, where 3 is the number of a field.
 - **Descriptions** under a question, answers filled in beforehand, and your own thanks or a page of your own afterwards,
   also depending on the answers.
+- **An answer of their own** instead of one of the choices.
 - **Limits**: the smallest and largest number, the longest text, and when, how often and by whom a form can be sent.
 - **Steps** with Back and Next. The visitor hears what is missing before the next step.
 - **Payments** with Stripe, PayPal or Square, on their own pages: no card number comes near your site.

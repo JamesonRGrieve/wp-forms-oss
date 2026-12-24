@@ -59,6 +59,7 @@ final readonly class EditorMarkup
             $field->type->asks() && !in_array($field->type, self::UNSET, true) ? self::area("{$name}[preset]", __('Filled in beforehand. For choices the stored value, one on each line', 'wp-forms'), $field->preset) : '',
             $field->type->asks() && $field->formula === '' ? self::box("{$name}[required]", __('Has to be filled in', 'wp-forms'), $field->required) : '',
             $chooses || $sells ? self::area("{$name}[choices]", __('Choices, one on each line. With a price: text | stored value | price', 'wp-forms'), $this->draft->lines($field->choices)) : '',
+            $field->type === FieldType::Radio ? self::box("{$name}[other]", __('Visitors can write an answer of their own', 'wp-forms'), $field->other) : '',
             $sells ? self::line("{$name}[price]", __('Price, when there are no choices', 'wp-forms'), $this->draft->price($field->price)) : '',
             $sells ? self::box("{$name}[own_price]", __('Visitors choose the price', 'wp-forms'), $field->ownPrice) : '',
             $sells || $field->type === FieldType::Number ? self::line("{$name}[formula]", __('Calculate it, such as {3} * 1.5, where 3 is the number of a field', 'wp-forms'), $field->formula) : '',

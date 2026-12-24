@@ -19,6 +19,7 @@ final readonly class Field
      * @param list<string> $columns of a table in which visitors add rows; their answers come one row after the other
      * @param string $preset what is filled in beforehand; for boxes one value on each line
      * @param int $longest how many characters an answer can have; 0 for any number
+     * @param bool $other whether visitors can write an answer of their own instead of choosing one
      */
     public function __construct(
         public int $id,
@@ -39,6 +40,7 @@ final readonly class Field
         public ?float $min = null,
         public ?float $max = null,
         public int $longest = 0,
+        public bool $other = false,
     ) {}
 
     public static function read(mixed $stored): ?self
@@ -66,7 +68,20 @@ final readonly class Field
             Stored::decimal($stored['min'] ?? null),
             Stored::decimal($stored['max'] ?? null),
             Stored::number($stored['longest'] ?? 0),
+            ($stored['other'] ?? false) === true,
         );
+    }
+
+    /**
+     * A choice comes with whatever is in the box beside it. The choice counts; "Other" itself is sent empty.
+     *
+     * @param list<string> $given
+     *
+     * @return list<string>
+     */
+    public function counted(array $given): array
+    {
+        return $this->other ? array_slice(array_values(array_filter($given, static fn(string $answer): bool => trim($answer) !== '')), 0, 1) : $given;
     }
 
     /**

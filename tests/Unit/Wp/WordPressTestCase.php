@@ -30,7 +30,7 @@ abstract class WordPressTestCase extends TestCase
         }
         $_POST = $_GET = $_FILES = [];
         $_SERVER['REQUEST_URI'] = '/';
-        array_map(wp_dequeue_script(...), ['formbuilder', 'formbuilder-steps', 'formbuilder-rows', 'formbuilder-human']);
+        array_map(wp_dequeue_script(...), ['formbuilder', 'formbuilder-steps', 'formbuilder-rows', 'formbuilder-other', 'formbuilder-human']);
         delete_option('formbuilder_settings');
         wp_clear_scheduled_hook(Payments::CHECK);
         remove_all_actions(Payments::CHECK);
