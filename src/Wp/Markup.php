@@ -1,0 +1,170 @@
+<?php
+
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+declare(strict_types=1);
+
+namespace FormBuilder\Wp;
+
+use FormBuilder\Choice;
+use FormBuilder\Field;
+use FormBuilder\FieldType;
+use FormBuilder\Form;
+use FormBuilder\Problem;
+
+/** A form as HTML that works without any script. */
+final readonly class Markup
+{
+    /**
+     * @param array<int, list<string>> $answers what was filled in before, when something was wrong with it
+     * @param array<int, Problem> $problems
+     */
+    public function __construct(private int $id, private Form $form, private array $answers = [], private array $problems = [], private string $failure = '') {}
+
+    public function html(): string
+    {
+        $fields = implode('', array_map($this->field(...), $this->form->fields));
+        $failure = match (true) {
+            $this->failure !== '' => $this->failure,
+            $this->problems !== [] => __('Some answers need another look.', 'wp-forms'),
+            default => '',
+        };
+
+        return sprintf(
+            '<form class="formbuilder" id="formbuilder-%1$d" method="post" action="#formbuilder-%1$d" novalidate>%2$s%3$s%4$s<p><button type="submit" name="%5$s" value="%1$d" class="wp-element-button">%6$s</button></p></form>',
+            $this->id,
+            $failure === '' ? '' : '<p class="formbuilder__failure" role="alert">' . esc_html($failure) . '</p>',
+            $fields,
+            // People don't see this one. Programs that fill in everything give themselves away.
+            '<p class="formbuilder__trap" style="position:absolute;left:-9999px" aria-hidden="true"><label>' . esc_html__('Leave this empty', 'wp-forms') . ' <input type="text" name="' . Sending::TRAP . '" value="" tabindex="-1" autocomplete="off"></label></p>',
+            Sending::BUTTON,
+            esc_html__('Send', 'wp-forms'),
+        );
+    }
+
+    private function field(Field $field): string
+    {
+        return match ($field->type) {
+            FieldType::Section, FieldType::Page => $field->label === '' ? '' : '<h3>' . esc_html($field->label) . '</h3>',
+            FieldType::Html => wp_kses_post($field->label),
+            FieldType::Total, FieldType::Upload, FieldType::Rows => '',
+            FieldType::Hidden => $this->input($field, 'hidden', 0),
+            FieldType::Radio, FieldType::Checkboxes, FieldType::Consent => $this->group($field, $this->boxes($field)),
+            FieldType::Name => $this->group($field, $this->parts($field, [__('First name', 'wp-forms'), __('Last name', 'wp-forms')], ['given-name', 'family-name'])),
+            FieldType::Address => $this->group($field, $this->parts(
+                $field,
+                [__('Street address', 'wp-forms'), __('Apartment, suite', 'wp-forms'), __('City', 'wp-forms'), __('Province or state', 'wp-forms'), __('Postal code', 'wp-forms'), __('Country', 'wp-forms')],
+                ['address-line1', 'address-line2', 'address-level2', 'address-level1', 'postal-code', 'country-name'],
+            )),
+            FieldType::Product => match (true) {
+                $field->choices !== [] => $this->group($field, $this->boxes($field)),
+                $field->ownPrice => $this->single($field, $this->input($field, 'text', 0, ' inputmode="decimal"')),
+                default => '<p>' . esc_html($field->label) . '</p>',
+            },
+            FieldType::Paragraph => $this->single($field, '<textarea rows="6"' . $this->attributes($field, 0) . '>' . esc_textarea($this->answer($field, 0)) . '</textarea>'),
+            FieldType::Dropdown => $this->single($field, $this->dropdown($field)),
+            default => $this->single($field, $field->formula !== '' ? '' : $this->line($field)),
+        };
+    }
+
+    private function line(Field $field): string
+    {
+        [$kind, $more] = match ($field->type) {
+            FieldType::Email => ['email', ' autocomplete="email"'],
+            FieldType::Phone => ['tel', ' autocomplete="tel"'],
+            FieldType::Website => ['url', ' placeholder="https://"'],
+            FieldType::Number => ['text', ' inputmode="decimal"'],
+            FieldType::Quantity => ['number', ' min="0" step="any"'],
+            FieldType::Date => ['date', ''],
+            FieldType::Time => ['time', ''],
+            default => ['text', ''],
+        };
+
+        return $this->input($field, $kind, 0, $more);
+    }
+
+    private function single(Field $field, string $control): string
+    {
+        return $control === '' ? '' : sprintf('<p class="formbuilder__field"><label for="%s">%s</label><br>%s%s</p>', $this->name($field, 0), $this->label($field), $control, $this->problem($field));
+    }
+
+    private function group(Field $field, string $controls): string
+    {
+        return sprintf('<fieldset class="formbuilder__field"%s><legend>%s</legend>%s%s</fieldset>', $this->described($field), $this->label($field), $controls, $this->problem($field));
+    }
+
+    private function label(Field $field): string
+    {
+        return esc_html($field->label) . ($field->required ? ' <span class="formbuilder__required">' . esc_html__('(required)', 'wp-forms') . '</span>' : '');
+    }
+
+    private function boxes(Field $field): string
+    {
+        $choices = $field->type === FieldType::Consent ? [new Choice(__('I agree', 'wp-forms'), '1')] : $field->choices;
+        $kind = $field->type === FieldType::Checkboxes || $field->type === FieldType::Consent ? 'checkbox' : 'radio';
+        $boxes = array_map(fn(Choice $choice, int $at): string => sprintf(
+            '<label for="%1$s"><input type="%2$s" name="%3$s" id="%1$s" value="%4$s"%5$s> %6$s</label><br>',
+            $this->name($field, $at),
+            $kind,
+            $this->sent($field),
+            esc_attr($choice->value),
+            checked(in_array($choice->value, $this->answers[$field->id] ?? [], true), true, false),
+            esc_html($choice->text),
+        ), $choices, array_keys($choices));
+
+        return implode('', $boxes);
+    }
+
+    private function dropdown(Field $field): string
+    {
+        $options = array_map(fn(Choice $choice): string => sprintf('<option value="%s"%s>%s</option>', esc_attr($choice->value), selected($this->answer($field, 0), $choice->value, false), esc_html($choice->text)), $field->choices);
+
+        return '<select' . $this->attributes($field, 0) . '><option value="">' . esc_html__('Choose one', 'wp-forms') . '</option>' . implode('', $options) . '</select>';
+    }
+
+    /**
+     * @param list<string> $labels
+     * @param list<string> $known what a browser may fill in by itself
+     */
+    private function parts(Field $field, array $labels, array $known): string
+    {
+        $parts = array_map(fn(string $label, string $hint, int $at): string => sprintf('<label for="%s">%s<br>%s</label><br>', $this->name($field, $at), esc_html($label), $this->input($field, 'text', $at, " autocomplete=\"{$hint}\"")), $labels, $known, array_keys($labels));
+
+        return implode('', $parts);
+    }
+
+    private function input(Field $field, string $kind, int $at, string $more = ''): string
+    {
+        return "<input type=\"{$kind}\" value=\"" . esc_attr($this->answer($field, $at)) . '"' . $this->attributes($field, $at) . $more . '>';
+    }
+
+    private function attributes(Field $field, int $at): string
+    {
+        return sprintf(' name="%s" id="%s"%s', $this->sent($field), $this->name($field, $at), $this->described($field));
+    }
+
+    private function described(Field $field): string
+    {
+        return isset($this->problems[$field->id]) ? sprintf(' aria-invalid="true" aria-describedby="%s-problem"', $this->name($field, 0)) : '';
+    }
+
+    private function problem(Field $field): string
+    {
+        return isset($this->problems[$field->id]) ? sprintf('<span class="formbuilder__problem" id="%s-problem">%s</span>', $this->name($field, 0), esc_html(Words::problem($this->problems[$field->id]))) : '';
+    }
+
+    private function answer(Field $field, int $at): string
+    {
+        return $this->answers[$field->id][$at] ?? '';
+    }
+
+    private function sent(Field $field): string
+    {
+        return Sending::ANSWERS . "[{$field->id}][]";
+    }
+
+    private function name(Field $field, int $at): string
+    {
+        return "formbuilder-{$this->id}-{$field->id}-{$at}";
+    }
+}

@@ -11,6 +11,9 @@ a working name (operator question #750): no public repo before it is settled. PH
 - `Checker` finds what is wrong with the answers, as a `Problem`; WordPress supplies the words.
 - `Formula` works out calculated amounts. It never runs a form's text as code.
 - `Order` works out what the answers cost. A price it can't work out is null: nothing may be charged then.
+- `Entry` is what one visitor sent, with the labels of that moment. `src/Wp/Entries` keeps them in a table of their own.
+- `src/Wp/Sending` takes in what was sent and shows the form (`[formbuilder id=…]`); `Markup` prints it and works without
+  any script. Uploads, rows and totals aren't printed yet.
 - `Stored` gives every value that comes from WordPress its type, once, where it comes in.
 - `tests/bootstrap.php` starts a real WordPress on a temporary SQLite database.
 - `tools/ci.sh` — the gate, on a build runner lane or GitHub Actions, never on the desktop. `tools/ratchet.py` and

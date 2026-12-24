@@ -1,0 +1,95 @@
+<?php
+
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+declare(strict_types=1);
+
+namespace FormBuilder\Tests\Unit\Wp;
+
+use FormBuilder\FieldType;
+use FormBuilder\Form;
+use FormBuilder\Problem;
+use FormBuilder\Wp\Markup;
+use PHPUnit\Framework\Attributes\DataProvider;
+
+final class MarkupTest extends WordPressTestCase
+{
+    /** @return iterable<string, array{array<string, mixed>, list<string>, string}> */
+    public static function fields(): iterable
+    {
+        $choices = ['choices' => [['text' => 'Red & blue', 'value' => 'rb'], ['text' => 'Green', 'value' => 'g']]];
+        yield 'text' => [['type' => 'text'], ['a "quoted" <b>'], '<input type="text" value="a &quot;quoted&quot; &lt;b&gt;" name="formbuilder[1][]" id="formbuilder-9-1-0">'];
+        yield 'email' => [['type' => 'email'], [], 'type="email"'];
+        yield 'phone' => [['type' => 'phone'], [], 'autocomplete="tel"'];
+        yield 'website' => [['type' => 'website'], [], 'type="url"'];
+        yield 'number' => [['type' => 'number'], [], 'inputmode="decimal"'];
+        yield 'quantity' => [['type' => 'quantity'], ['2'], '<input type="number" value="2"'];
+        yield 'date' => [['type' => 'date'], [], 'type="date"'];
+        yield 'time' => [['type' => 'time'], [], 'type="time"'];
+        yield 'hidden' => [['type' => 'hidden'], [], '<input type="hidden"'];
+        yield 'paragraph' => [['type' => 'paragraph'], ['</textarea><script>'], '&lt;/textarea&gt;&lt;script&gt;</textarea>'];
+        yield 'dropdown' => [['type' => 'dropdown'] + $choices, ['g'], "<option value=\"g\" selected='selected'>Green</option>"];
+        yield 'radio' => [['type' => 'radio'] + $choices, ['rb'], "<input type=\"radio\" name=\"formbuilder[1][]\" id=\"formbuilder-9-1-0\" value=\"rb\" checked='checked'> Red &amp; blue"];
+        yield 'checkboxes' => [['type' => 'checkboxes'] + $choices, [], '<input type="checkbox" name="formbuilder[1][]" id="formbuilder-9-1-1" value="g"> Green'];
+        yield 'consent' => [['type' => 'consent'], [], 'value="1"> I agree'];
+        yield 'name' => [['type' => 'name'], ['Ann', 'Lee'], 'value="Lee" name="formbuilder[1][]" id="formbuilder-9-1-1" autocomplete="family-name"'];
+        yield 'address' => [['type' => 'address'], [], 'id="formbuilder-9-1-5" autocomplete="country-name"'];
+        yield 'product with choices' => [['type' => 'product'] + $choices, [], 'type="radio"'];
+        yield 'product at any price' => [['type' => 'product', 'own_price' => true], [], '<input type="text"'];
+        yield 'product' => [['type' => 'product'], [], '<p>The <em>label</em></p>'];
+        yield 'section' => [['type' => 'section'], [], '<h3>The <em>label</em></h3>'];
+        yield 'html' => [['type' => 'html', 'label' => '<em>Hi</em><script>x</script>'], [], '<em>Hi</em>x'];
+    }
+
+    /**
+     * @param array<string, mixed> $field
+     * @param list<string> $answers
+     */
+    #[DataProvider('fields')]
+    public function testFields(array $field, array $answers, string $expected): void
+    {
+        $html = self::html([$field + ['id' => 1, 'label' => 'The <em>label</em>']], [1 => $answers]);
+
+        self::assertStringContainsString(str_replace('The <em>label</em>', 'The &lt;em&gt;label&lt;/em&gt;', $expected), $html);
+        self::assertStringNotContainsString('<script>', $html);
+    }
+
+    public function testWhatIsNotAsked(): void
+    {
+        $html = self::html([['id' => 1, 'type' => 'section'], ['id' => 2, 'type' => 'number', 'label' => 'Sum', 'formula' => '1 + 1'], ['id' => 3, 'type' => 'total', 'label' => 'Total']], []);
+
+        self::assertStringNotContainsString('<h3>', $html);
+        self::assertStringNotContainsString('Sum', $html);
+        self::assertStringNotContainsString('Total', $html);
+    }
+
+    public function testAProblemIsToldWithItsField(): void
+    {
+        $html = self::html([['id' => 1, 'type' => 'text', 'label' => 'Who', 'required' => true], ['id' => 2, 'type' => 'radio']], [], [1 => Problem::Missing, 2 => Problem::Choice]);
+
+        self::assertStringContainsString('role="alert">Some answers need another look.', $html);
+        self::assertStringContainsString('<label for="formbuilder-9-1-0">Who <span class="formbuilder__required">(required)</span></label>', $html);
+        self::assertStringContainsString('id="formbuilder-9-1-0" aria-invalid="true" aria-describedby="formbuilder-9-1-0-problem"', $html);
+        self::assertStringContainsString('id="formbuilder-9-1-0-problem">Please fill this in.', $html);
+        self::assertStringContainsString('<fieldset class="formbuilder__field" aria-invalid="true"', $html);
+    }
+
+    public function testEveryQuestionHasALabelOrALegend(): void
+    {
+        foreach (FieldType::cases() as $type) {
+            if ($type->asks() && !in_array($type, [FieldType::Hidden, FieldType::Upload, FieldType::Rows, FieldType::Product], true)) {
+                self::assertMatchesRegularExpression('/<(?:label for="formbuilder-9-1-0"|legend)>Who/', self::html([['id' => 1, 'type' => $type->value, 'label' => 'Who']], []), $type->name);
+            }
+        }
+    }
+
+    /**
+     * @param list<array<string, mixed>> $fields
+     * @param array<int, list<string>> $answers
+     * @param array<int, Problem> $problems
+     */
+    private static function html(array $fields, array $answers, array $problems = []): string
+    {
+        return (new Markup(9, Form::read(['fields' => $fields]), $answers, $problems))->html();
+    }
+}

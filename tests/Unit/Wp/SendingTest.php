@@ -1,0 +1,106 @@
+<?php
+
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+declare(strict_types=1);
+
+namespace FormBuilder\Tests\Unit\Wp;
+
+use FormBuilder\Wp\Entries;
+use FormBuilder\Wp\Forms;
+use FormBuilder\Wp\Plugin;
+use FormBuilder\Wp\Sending;
+
+final class SendingTest extends WordPressTestCase
+{
+    private const FIELDS = [['id' => 1, 'type' => 'text', 'label' => 'Who', 'required' => true], ['id' => 2, 'type' => 'email', 'label' => 'Email']];
+
+    public function testWhatWasSentIsKept(): void
+    {
+        $id = Forms::add('Contact', self::FIELDS);
+        $target = self::send($id, [1 => ["O\\'Brien"], 2 => ['ann@example.com']]); // WordPress adds slashes to what is posted
+
+        self::assertStringContainsString("formbuilder_sent={$id}#formbuilder-{$id}", $target);
+        self::assertSame([1 => ['label' => 'Who', 'answers' => ["O'Brien"]], 2 => ['label' => 'Email', 'answers' => ['ann@example.com']]], Entries::of($id)[0]->answers);
+    }
+
+    public function testWhatIsWrongIsShownWithTheAnswers(): void
+    {
+        $id = Forms::add('Contact', self::FIELDS);
+        $target = self::send($id, [2 => ['ann@']]);
+        $html = do_shortcode("[formbuilder id={$id}]");
+
+        self::assertSame(['', []], [$target, Entries::of($id)]);
+        self::assertStringContainsString('Please fill this in.', $html);
+        self::assertStringContainsString('value="ann@"', $html);
+    }
+
+    public function testAProgramThatFillsInEverythingIsThankedAndForgotten(): void
+    {
+        $id = Forms::add('Contact', self::FIELDS);
+        $target = self::send($id, [1 => ['Buy now']], [Sending::TRAP => 'https://example.com']);
+
+        self::assertStringContainsString('formbuilder_sent', $target);
+        self::assertSame([], Entries::of($id));
+    }
+
+    public function testAPriceNobodyCanWorkOut(): void
+    {
+        $id = Forms::add('Order', [['id' => 1, 'type' => 'product', 'formula' => '1 / 0']]);
+
+        self::assertSame(['', []], [self::send($id, []), Entries::of($id)]);
+        self::assertStringContainsString('The price could not be worked out', do_shortcode("[formbuilder id={$id}]"));
+    }
+
+    public function testTheVisitorHearsWhenNothingCouldBeSaved(): void
+    {
+        $id = Forms::add('Contact', self::FIELDS);
+        $target = self::send($id, [1 => ['Ann']], broken: true);
+
+        self::assertSame('', $target);
+        self::assertStringContainsString('Your answers could not be saved.', do_shortcode("[formbuilder id={$id}]"));
+    }
+
+    public function testTheFormOnAPage(): void
+    {
+        $id = Forms::add('Contact', self::FIELDS);
+        $other = Forms::add('Other', self::FIELDS);
+        self::send($other, []);
+
+        self::assertStringNotContainsString('role="alert"', do_shortcode("[formbuilder id={$id}]"));
+        self::assertSame(['', ''], [do_shortcode('[formbuilder id=999999]'), do_shortcode('[formbuilder]')]);
+        $_GET['formbuilder_sent'] = (string) $id;
+        self::assertStringContainsString('Thank you.', do_shortcode("[formbuilder id={$id}]"));
+        self::assertStringContainsString('<form', do_shortcode("[formbuilder id={$other}]"));
+    }
+
+    public function testNothingWasSent(): void
+    {
+        self::assertSame('', self::send(0, []));
+    }
+
+    /**
+     * @param array<int, list<string>> $answers
+     * @param array<string, string> $more
+     *
+     * @return string where the visitor is sent, if anywhere
+     */
+    private static function send(int $form, array $answers, array $more = [], bool $broken = false): string
+    {
+        $_POST = [Sending::BUTTON => (string) $form, Sending::ANSWERS => $answers] + $more;
+        $target = '';
+        add_filter('wp_redirect', static function (string $address) use (&$target): bool {
+            $target = $address;
+
+            return false; // a real redirect would end the tests
+        });
+        Plugin::boot();
+        if ($broken) {
+            add_filter('query', static fn(string $query): string => str_starts_with($query, 'INSERT') ? '' : $query);
+        }
+        do_action('template_redirect');
+        remove_all_filters('query');
+
+        return $target;
+    }
+}
