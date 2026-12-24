@@ -142,6 +142,16 @@ final class UploadsTest extends WordPressTestCase
         rmdir($folder);
     }
 
+    public function testAFolderNobodyCanWriteTo(): void
+    {
+        $id = Forms::add('Order', [self::FIELD]);
+        add_filter('formbuilder_files', static fn(): string => __FILE__ . '/files');
+        $this->send($id, ['a.pdf' => self::PDF]);
+
+        self::assertSame([], Entries::of($id));
+        self::assertStringContainsString('could not be saved', do_shortcode("[formbuilder id={$id}]"));
+    }
+
     public function testTheVisitorHearsWhatWentWrong(): void
     {
         $id = Forms::add('Order', [self::FIELD]);
