@@ -36,6 +36,6 @@ final class Forms
     public static function add(string $title, array $fields): int
     {
         // WordPress takes a level of backslashes away, and JSON needs them.
-        return wp_insert_post(wp_slash(['post_type' => self::TYPE, 'post_status' => 'publish', 'post_title' => $title, 'post_content' => (string) wp_json_encode($fields)]));
+        return wp_insert_post(['post_type' => self::TYPE, 'post_status' => 'publish', 'post_title' => addslashes($title), 'post_content' => addslashes((string) wp_json_encode($fields))]);
     }
 }

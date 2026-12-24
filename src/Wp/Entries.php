@@ -49,7 +49,7 @@ final class Entries
     public static function of(int $form, int $count = 20, int $page = 1): array
     {
         $wpdb = self::database();
-        $rows = $wpdb->get_results(Stored::text($wpdb->prepare('SELECT * FROM %i WHERE form = %d ORDER BY id DESC LIMIT %d OFFSET %d', self::table(), $form, $count, $count * ($page - 1))), ARRAY_A);
+        $rows = $wpdb->get_results(Stored::text($wpdb->prepare('SELECT * FROM %i WHERE form = %d ORDER BY id DESC LIMIT %d OFFSET %d', self::table(), $form, $count, $count * ($page - 1))), 'ARRAY_A');
 
         return array_map(self::read(...), array_values(array_map(Stored::list(...), Stored::list($rows))));
     }
