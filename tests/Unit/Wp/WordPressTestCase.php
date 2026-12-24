@@ -21,6 +21,7 @@ abstract class WordPressTestCase extends TestCase
             wp_delete_post($post->ID, true);
         }
         $_POST = $_GET = [];
+        wp_dequeue_script('formbuilder');
         remove_all_filters('wp_redirect');
         remove_all_filters('query');
         remove_all_filters('pre_wp_mail');
