@@ -15,14 +15,15 @@ final class StripeSession
         $units = self::units($purchase->total, $purchase->currency);
 
         return $units === null ? null : [
-            'mode' => 'payment',
+            'mode' => $purchase->every === null ? 'payment' : 'subscription',
             'line_items[0][quantity]' => '1',
             'line_items[0][price_data][currency]' => strtolower($purchase->currency->code),
             'line_items[0][price_data][unit_amount]' => (string) $units,
             'line_items[0][price_data][product_data][name]' => $purchase->title,
             'success_url' => $purchase->paid,
             'cancel_url' => $purchase->cancelled,
-        ] + ($purchase->email === '' ? [] : ['customer_email' => $purchase->email]);
+        ] + ($purchase->every === null ? [] : ['line_items[0][price_data][recurring][interval]' => $purchase->every->value])
+            + ($purchase->email === '' ? [] : ['customer_email' => $purchase->email]);
     }
 
     /** @param array<array-key, mixed> $session */

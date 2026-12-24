@@ -43,7 +43,7 @@ Forms doesn't have to be active, and nothing of it is changed. From another site
 - An answer to a field that doesn't exist here is kept in the entry all the same.
 - A sum that can't be worked out here charges nothing: the form can't be sent until you change it.
 - Pages that show a form with Gravity Forms' shortcode or block show the copy as soon as Gravity Forms is off.
-- Enter the keys for payments again. Enter the codes of coupons again too. Subscriptions, notes about entries and unfinished forms stay behind.
+- Enter the keys for payments again. Enter the codes of coupons again too. Set again how often a payment repeats. Notes about entries and unfinished forms stay behind.
 
 **This was tested with examples written like those Gravity Forms stores, not with a live site yet.** Compare a form with
 its copy before you turn Gravity Forms off.
@@ -62,6 +62,15 @@ don't, for two weeks. You don't have to set up a webhook, but WordPress's schedu
 site collects the money itself after the visitor agreed.
 
 If the company can't be reached, nothing is stored and the visitor is told so.
+
+### Payments that repeat
+
+With Stripe the total can be paid again every week, month or year, until it is cancelled. The page tells the visitor so
+before they send the form. A coupon comes off every time, not only the first.
+
+People cancel on a page of Stripe's, the customer portal. Turn on its login link in Stripe's dashboard, allow
+cancelling there, and put the link on your site. You can also cancel for them in the dashboard. A restricted key needs
+the right to write whatever a subscription consists of, not only Checkout Sessions; try it with test keys first.
 
 Square has no button to go back without paying. An unpaid link of Square's is withdrawn after a day.
 
@@ -84,7 +93,8 @@ The filter `formbuilder_currency` changes the currency of one form; it gets the 
 
 ## What it doesn't do yet
 
-- Repeat a payment every month.
+- Take a payment again with PayPal or Square. Only Stripe does that here.
+- Show the later payments of one that repeats. The entry knows about the first; the others are in Stripe's dashboard.
 - Pay money back. Do that where it was paid; the entry stays marked as paid.
 - Bring over forms from plugins other than Gravity Forms.
 

@@ -9,6 +9,7 @@ namespace FormBuilder\Tests\Unit;
 use FormBuilder\Choice;
 use FormBuilder\Currency;
 use FormBuilder\Draft;
+use FormBuilder\Every;
 use FormBuilder\Form;
 use FormBuilder\Stored;
 use PHPUnit\Framework\TestCase;
@@ -76,6 +77,13 @@ final class DraftTest extends TestCase
 
         self::assertEquals([['id' => 1, 'type' => 'number', 'min' => '', 'max' => 7.5], ['id' => 2, 'type' => 'text', 'longest' => 20]], $form['fields']);
         self::assertNull(Form::read($form)->fields[1]->min);
+    }
+
+    public function testOnlyStripeTakesAPaymentAgain(): void
+    {
+        $every = static fn(string $payment, string $every): ?Every => Form::read(self::draft()->of([], ['payment' => $payment, 'every' => $every]))->every;
+
+        self::assertSame([Every::Year, null, null, null], [$every('stripe', 'year'), $every('stripe', 'day'), $every('stripe', ''), $every('paypal', 'year')]);
     }
 
     public function testCoupons(): void

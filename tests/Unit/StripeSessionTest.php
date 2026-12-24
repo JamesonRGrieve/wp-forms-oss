@@ -7,6 +7,7 @@ declare(strict_types=1);
 namespace FormBuilder\Tests\Unit;
 
 use FormBuilder\Currency;
+use FormBuilder\Every;
 use FormBuilder\PaymentState;
 use FormBuilder\Purchase;
 use FormBuilder\StripeSession;
@@ -27,6 +28,15 @@ final class StripeSessionTest extends TestCase
 
         self::assertSame($units, $request['line_items[0][price_data][unit_amount]'] ?? null);
         self::assertArrayNotHasKey('customer_email', $request ?? []);
+    }
+
+    public function testAPaymentThatRepeats(): void
+    {
+        $request = static fn(?Every $every): array => StripeSession::request(new Purchase('Order', 1450, new Currency('CAD'), '', 'https://a.example', 'https://b.example', $every)) ?? [];
+
+        self::assertSame(['subscription', 'month'], [$request(Every::Month)['mode'] ?? '', $request(Every::Month)['line_items[0][price_data][recurring][interval]'] ?? '']);
+        self::assertSame('payment', $request(null)['mode'] ?? '');
+        self::assertArrayNotHasKey('line_items[0][price_data][recurring][interval]', $request(null));
     }
 
     /** @param array<string, mixed> $change */

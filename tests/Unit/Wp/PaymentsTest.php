@@ -58,6 +58,14 @@ final class PaymentsTest extends WordPressTestCase
         $_SERVER['HTTP_HOST'] = 'example.com';
     }
 
+    public function testAPaymentThatRepeats(): void
+    {
+        $this->order(every: 'week');
+        $body = Stored::texts(Stored::list($this->asked[0][1]['body']));
+
+        self::assertSame(['subscription', 'week'], [$body['mode'], $body['line_items[0][price_data][recurring][interval]']]);
+    }
+
     public function testAVisitorPaysAndComesBack(): void
     {
         $form = $this->order();
@@ -180,10 +188,10 @@ final class PaymentsTest extends WordPressTestCase
     }
 
     /** @param list<array<string, string>> $thanks */
-    private function order(string $quantity = '2', array $thanks = []): int
+    private function order(string $quantity = '2', array $thanks = [], string $every = ''): int
     {
         $this->target = '';
-        $form = Forms::save(0, 'Order', ['payment' => 'stripe', 'thanks' => $thanks, 'fields' => [
+        $form = Forms::save(0, 'Order', ['payment' => 'stripe', 'every' => $every, 'thanks' => $thanks, 'fields' => [
             ['id' => 1, 'type' => 'product', 'price' => 1450],
             ['id' => 2, 'type' => 'quantity', 'product' => 1],
             ['id' => 3, 'type' => 'email'],

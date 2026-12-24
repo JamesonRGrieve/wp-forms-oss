@@ -12,13 +12,14 @@ final readonly class Form
      * @param array<int, Field> $fields in the order they are shown, by their id
      * @param list<Email> $emails
      * @param string $payment who takes the money; empty when the total is only written down
+     * @param ?Every $every how often the total is paid again; only Stripe does that here
      * @param list<Coupon> $coupons
      * @param list<Thanks> $thanks
      * @param string $button what the button says; empty for the usual
      * @param Opening $opening when and for whom it can be sent
      * @param bool $later whether visitors can save it and go on later
      */
-    private function __construct(public string $title, public array $fields, public array $emails, public string $payment, public array $coupons, public array $thanks, public string $button, public Opening $opening, public bool $later) {}
+    private function __construct(public string $title, public array $fields, public array $emails, public string $payment, public ?Every $every, public array $coupons, public array $thanks, public string $button, public Opening $opening, public bool $later) {}
 
     public static function read(mixed $stored): self
     {
@@ -33,7 +34,10 @@ final readonly class Form
         // A form that says nothing about emails tells the administrator. An empty list means none.
         $emails = array_map(Email::read(...), array_values(Stored::list($stored['emails'] ?? [[]])));
 
-        return new self(Stored::text($stored['title'] ?? ''), $fields, $emails, Stored::text($stored['payment'] ?? ''), array_map(Coupon::read(...), array_values(Stored::list($stored['coupons'] ?? []))), array_map(Thanks::read(...), array_values(Stored::list($stored['thanks'] ?? []))), Stored::text($stored['button'] ?? ''), Opening::read($stored['opening'] ?? []), ($stored['later'] ?? false) === true);
+        $payment = Stored::text($stored['payment'] ?? '');
+        $every = $payment === 'stripe' ? Every::tryFrom(Stored::text($stored['every'] ?? '')) : null;
+
+        return new self(Stored::text($stored['title'] ?? ''), $fields, $emails, $payment, $every, array_map(Coupon::read(...), array_values(Stored::list($stored['coupons'] ?? []))), array_map(Thanks::read(...), array_values(Stored::list($stored['thanks'] ?? []))), Stored::text($stored['button'] ?? ''), Opening::read($stored['opening'] ?? []), ($stored['later'] ?? false) === true);
     }
 
     /** @return array<int, list<string>> what is filled in before the visitor does anything, by the id of the field */

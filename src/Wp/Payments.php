@@ -8,6 +8,7 @@ namespace FormBuilder\Wp;
 
 use FormBuilder\Currency;
 use FormBuilder\Entry;
+use FormBuilder\Every;
 use FormBuilder\Letter;
 use FormBuilder\Payment;
 use FormBuilder\PaymentState;
@@ -37,7 +38,7 @@ final class Payments
      *
      * @return ?string the page to pay on; null when there is none, and then nobody can pay
      */
-    public static function start(string $by, string $title, Entry $entry, array $letters, string $email, string $page): ?string
+    public static function start(string $by, string $title, Entry $entry, array $letters, string $email, string $page, ?Every $every = null): ?string
     {
         $back = static fn(string $name, string $value): string => add_query_arg($name, $value, $page) . "#formbuilder-{$entry->form}";
         $started = self::provider($by)?->start(new Purchase(
@@ -47,6 +48,7 @@ final class Payments
             $email,
             $back(self::PAID, "{$entry->id}-" . self::proof($entry->id)),
             $back(self::CANCELLED, (string) $entry->form),
+            $every,
         ));
         if ($started === null || !Entries::wait($entry->id, new Payment($by, $started['reference']), $letters)) {
             return null;

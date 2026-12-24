@@ -148,7 +148,7 @@ final class Sending
         $page = remove_query_arg([self::THANKS, self::THEN, Payments::PAID, Payments::CANCELLED], self::page());
         $then = $form->thanked($visibility);
         $page = $then === null ? $page : add_query_arg(self::THEN, $then, $page);
-        $address = Payments::start($form->payment, $form->title, $entry, $letters, array_values(array_filter($emails, static fn(string $email): bool => $email !== ''))[0] ?? '', $page);
+        $address = Payments::start($form->payment, $form->title, $entry, $letters, array_values(array_filter($emails, static fn(string $email): bool => $email !== ''))[0] ?? '', $page, $form->every);
         if ($address === null) {
             Entries::delete($entry->id);
             $this->failure = __('The payment could not be started, so nothing was sent. Please try again or contact us.', 'wp-forms');

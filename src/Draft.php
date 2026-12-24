@@ -49,6 +49,7 @@ final readonly class Draft
             + (isset($sent['later']) ? ['later' => $sent['later'] === '1'] : [])
             + (isset($sent['button']) ? ['button' => self::text($sent, 'button')] : [])
             + (isset($sent['coupons']) ? ['coupons' => $this->coupons(Stored::text($sent['coupons']))] : [])
+            + (isset($sent['every']) ? ['every' => Every::tryFrom(Stored::text($sent['every']))->value ?? ''] : [])
             + (isset($sent['payment']) ? ['payment' => Stored::text($sent['payment'])] : []) + $stored;
     }
 

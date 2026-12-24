@@ -9,6 +9,7 @@ namespace FormBuilder\Wp;
 use FormBuilder\Conditions;
 use FormBuilder\Draft;
 use FormBuilder\Email;
+use FormBuilder\Every;
 use FormBuilder\Field;
 use FormBuilder\FieldType;
 use FormBuilder\Form;
@@ -38,7 +39,8 @@ final readonly class EditorMarkup
             $types[$type->value] = Words::type($type);
         }
         $html .= '</div><p data-formbuilder-more="' . esc_attr__('Add another field', 'wp-forms') . '">' . self::choose('[add][]', __('Add a field', 'wp-forms'), ['' => '—'] + $types, '') . '</p><h2>' . esc_html__('Payment', 'wp-forms') . '</h2><p>'
-            . self::choose('[payment]', __('The total is', 'wp-forms'), ['' => __('only written down', 'wp-forms'), 'stripe' => __('paid with Stripe', 'wp-forms'), 'paypal' => __('paid with PayPal', 'wp-forms'), 'square' => __('paid with Square', 'wp-forms')], $this->form->payment) . '</p><p>' . self::area('[coupons]', __('Coupons, one on each line: code | 10% or an amount | last day, such as 2027-05-31 | how many orders. The last two can be left out. One that can\'t be read takes 0 off. Visitors enter theirs in a field of the kind “Coupon code”', 'wp-forms'), $this->draft->codes($this->form->coupons)) . '</p><h2>' . esc_html__('After sending', 'wp-forms') . '</h2><p>' . self::line('[button]', __('Text of the button', 'wp-forms'), $this->form->button) . '</p><p>' . self::box('[later]', __('Visitors can save it and go on later', 'wp-forms'), $this->form->later) . '</p>' . $this->allThanks() . $this->opening() . '<h2>' . esc_html__('Emails', 'wp-forms') . '</h2>';
+            . self::choose('[payment]', __('The total is', 'wp-forms'), ['' => __('only written down', 'wp-forms'), 'stripe' => __('paid with Stripe', 'wp-forms'), 'paypal' => __('paid with PayPal', 'wp-forms'), 'square' => __('paid with Square', 'wp-forms')], $this->form->payment)
+            . self::choose('[every]', __('and paid again (only with Stripe)', 'wp-forms'), ['' => __('never', 'wp-forms')] + array_combine(array_column(Every::cases(), 'value'), array_map(Words::every(...), Every::cases())), $this->form->every->value ?? '') . '</p><p>' . self::area('[coupons]', __('Coupons, one on each line: code | 10% or an amount | last day, such as 2027-05-31 | how many orders. The last two can be left out. One that can\'t be read takes 0 off. Visitors enter theirs in a field of the kind “Coupon code”', 'wp-forms'), $this->draft->codes($this->form->coupons)) . '</p><h2>' . esc_html__('After sending', 'wp-forms') . '</h2><p>' . self::line('[button]', __('Text of the button', 'wp-forms'), $this->form->button) . '</p><p>' . self::box('[later]', __('Visitors can save it and go on later', 'wp-forms'), $this->form->later) . '</p>' . $this->allThanks() . $this->opening() . '<h2>' . esc_html__('Emails', 'wp-forms') . '</h2>';
         foreach ($this->form->emails as $at => $email) {
             $html .= $this->email($email, $at, self::box("[emails][{$at}][delete]", __('Delete this email', 'wp-forms'), false));
         }

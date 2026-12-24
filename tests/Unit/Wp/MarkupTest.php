@@ -105,6 +105,14 @@ final class MarkupTest extends WordPressTestCase
         self::assertStringContainsString('value="a &amp;amp; b"', self::html([['id' => 1, 'type' => 'radio', 'choices' => [['text' => 'a &amp; b']]]], []));
     }
 
+    public function testTheVisitorIsToldThatAPaymentRepeats(): void
+    {
+        $html = static fn(string $payment): string => (new Markup(9, Form::read(['payment' => $payment, 'every' => 'month']), new Currency('CAD')))->html();
+
+        self::assertStringContainsString('You pay the total now and again every month, until you cancel.', $html('stripe'));
+        self::assertStringNotContainsString('until you cancel', $html('square'));
+    }
+
     public function testAnAnswerOfTheirOwn(): void
     {
         $field = [['id' => 1, 'type' => 'radio', 'other' => true, 'choices' => [['text' => 'Red']]]];

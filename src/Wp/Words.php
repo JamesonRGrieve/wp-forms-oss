@@ -7,6 +7,7 @@ declare(strict_types=1);
 namespace FormBuilder\Wp;
 
 use FormBuilder\Currency;
+use FormBuilder\Every;
 use FormBuilder\Field;
 use FormBuilder\FieldType;
 use FormBuilder\Operator;
@@ -42,6 +43,15 @@ final class Words
             FieldType::Html => __('Text of your own', 'wp-forms'),
             FieldType::Section => __('Heading', 'wp-forms'),
             FieldType::Page => __('New page', 'wp-forms'),
+        };
+    }
+
+    public static function every(Every $every): string
+    {
+        return match ($every) {
+            Every::Week => __('every week', 'wp-forms'),
+            Every::Month => __('every month', 'wp-forms'),
+            Every::Year => __('every year', 'wp-forms'),
         };
     }
 
