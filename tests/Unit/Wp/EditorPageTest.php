@@ -64,9 +64,9 @@ final class EditorPageTest extends WordPressTestCase
 
         self::assertStringContainsString("[formbuilder id={$id}]", $html);
         self::assertStringContainsString('Coffee &amp; tea', $html);
-        self::assertStringContainsString("Bag | b | 14.50</textarea>", $html);
+        self::assertStringContainsString('Bag | b | 14.50</textarea>', $html);
         self::assertSame('Coffee & tea', Forms::find($id)?->fields[1]->label);
-        self::assertSame("<em>Hi</em> \\ there", Forms::find($id)->fields[3]->label);
+        self::assertSame('<em>Hi</em> \\ there', Forms::find($id)->fields[3]->label);
         self::assertEquals([$before?->fields[1], $before?->fields[2], $before?->fields[4], $before?->emails], [Forms::find($id)->fields[1], Forms::find($id)->fields[2], Forms::find($id)->fields[4], Forms::find($id)->emails]);
     }
 
