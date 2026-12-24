@@ -7,6 +7,7 @@ declare(strict_types=1);
 namespace FormBuilder\Wp;
 
 use FormBuilder\Choice;
+use FormBuilder\Currency;
 use FormBuilder\Field;
 use FormBuilder\FieldType;
 use FormBuilder\Form;
@@ -19,11 +20,22 @@ final readonly class Markup
      * @param array<int, list<string>> $answers what was filled in before, when something was wrong with it
      * @param array<int, Problem> $problems
      */
-    public function __construct(private int $id, private Form $form, private array $answers = [], private array $problems = [], private string $failure = '') {}
+    public function __construct(private int $id, private Form $form, private Currency $currency, private array $answers = [], private array $problems = [], private string $failure = '') {}
+
+    /** Whether anything in it follows what is filled in, so that the page needs the script. */
+    public function follows(): bool
+    {
+        return array_any($this->form->fields, static fn(Field $field): bool => $field->conditions->rules !== [] || $field->formula !== '' || $field->type === FieldType::Total);
+    }
 
     public function html(): string
     {
-        $fields = implode('', array_map($this->field(...), $this->form->fields));
+        $fields = implode('', array_map(function (Field $field): string {
+            $html = $this->field($field);
+
+            return $html === '' ? '' : "<div data-formbuilder-field=\"{$field->id}\">{$html}</div>";
+        }, $this->form->fields));
+        $data = ['fields' => array_values($this->form->fields), 'currency' => $this->currency->code, 'decimals' => $this->currency->decimals];
         $failure = match (true) {
             $this->failure !== '' => $this->failure,
             $this->problems !== [] => __('Some answers need another look.', 'wp-forms'),
@@ -31,7 +43,7 @@ final readonly class Markup
         };
 
         return sprintf(
-            '<form class="formbuilder" id="formbuilder-%1$d" method="post" action="#formbuilder-%1$d" novalidate>%2$s%3$s%4$s<p><button type="submit" name="%5$s" value="%1$d" class="wp-element-button">%6$s</button></p></form>',
+            '<form class="formbuilder" id="formbuilder-%1$d" method="post" action="#formbuilder-%1$d" novalidate%7$s>%2$s%3$s%4$s<p><button type="submit" name="%5$s" value="%1$d" class="wp-element-button">%6$s</button></p></form>',
             $this->id,
             $failure === '' ? '' : '<p class="formbuilder__failure" role="alert">' . esc_html($failure) . '</p>',
             $fields,
@@ -39,6 +51,7 @@ final readonly class Markup
             '<p class="formbuilder__trap" style="position:absolute;left:-9999px" aria-hidden="true"><label>' . esc_html__('Leave this empty', 'wp-forms') . ' <input type="text" name="' . Sending::TRAP . '" value="" tabindex="-1" autocomplete="off"></label></p>',
             Sending::BUTTON,
             esc_html__('Send', 'wp-forms'),
+            $this->follows() ? ' data-formbuilder="' . esc_attr((string) wp_json_encode($data, JSON_HEX_AMP)) . '"' : '',
         );
     }
 
@@ -47,7 +60,8 @@ final readonly class Markup
         return match ($field->type) {
             FieldType::Section, FieldType::Page => $field->label === '' ? '' : '<h3>' . esc_html($field->label) . '</h3>',
             FieldType::Html => wp_kses_post($field->label),
-            FieldType::Total, FieldType::Upload, FieldType::Rows => '',
+            FieldType::Total => $this->result($field, 'total'),
+            FieldType::Upload, FieldType::Rows => '',
             FieldType::Hidden => $this->input($field, 'hidden', 0),
             FieldType::Radio, FieldType::Checkboxes, FieldType::Consent => $this->group($field, $this->boxes($field)),
             FieldType::Name => $this->group($field, $this->parts($field, [__('First name', 'wp-forms'), __('Last name', 'wp-forms')], ['given-name', 'family-name'])),
@@ -63,8 +77,14 @@ final readonly class Markup
             },
             FieldType::Paragraph => $this->single($field, '<textarea rows="6"' . $this->attributes($field, 0) . '>' . esc_textarea($this->answer($field, 0)) . '</textarea>'),
             FieldType::Dropdown => $this->single($field, $this->dropdown($field)),
-            default => $this->single($field, $field->formula !== '' ? '' : $this->line($field)),
+            default => $field->formula !== '' ? $this->result($field, (string) $field->id) : $this->single($field, $this->line($field)),
         };
+    }
+
+    /** Only the script can fill it in, so without one it isn't there. */
+    private function result(Field $field, string $of): string
+    {
+        return sprintf('<p class="formbuilder__field" hidden>%s <output data-formbuilder-result="%s"></output></p>', esc_html($field->label), $of);
     }
 
     private function line(Field $field): string
@@ -85,7 +105,7 @@ final readonly class Markup
 
     private function single(Field $field, string $control): string
     {
-        return $control === '' ? '' : sprintf('<p class="formbuilder__field"><label for="%s">%s</label><br>%s%s</p>', $this->name($field, 0), $this->label($field), $control, $this->problem($field));
+        return sprintf('<p class="formbuilder__field"><label for="%s">%s</label><br>%s%s</p>', $this->name($field, 0), $this->label($field), $control, $this->problem($field));
     }
 
     private function group(Field $field, string $controls): string
@@ -102,12 +122,13 @@ final readonly class Markup
     {
         $choices = $field->type === FieldType::Consent ? [new Choice(__('I agree', 'wp-forms'), '1')] : $field->choices;
         $kind = $field->type === FieldType::Checkboxes || $field->type === FieldType::Consent ? 'checkbox' : 'radio';
+        // Not esc_attr(): it leaves an &amp; that belongs to the value as it is, and the browser would send back an &.
         $boxes = array_map(fn(Choice $choice, int $at): string => sprintf(
             '<label for="%1$s"><input type="%2$s" name="%3$s" id="%1$s" value="%4$s"%5$s> %6$s</label><br>',
             $this->name($field, $at),
             $kind,
             $this->sent($field),
-            esc_attr($choice->value),
+            esc_textarea($choice->value),
             checked(in_array($choice->value, $this->answers[$field->id] ?? [], true), true, false),
             esc_html($choice->text),
         ), $choices, array_keys($choices));
@@ -117,7 +138,7 @@ final readonly class Markup
 
     private function dropdown(Field $field): string
     {
-        $options = array_map(fn(Choice $choice): string => sprintf('<option value="%s"%s>%s</option>', esc_attr($choice->value), selected($this->answer($field, 0), $choice->value, false), esc_html($choice->text)), $field->choices);
+        $options = array_map(fn(Choice $choice): string => sprintf('<option value="%s"%s>%s</option>', esc_textarea($choice->value), selected($this->answer($field, 0), $choice->value, false), esc_html($choice->text)), $field->choices);
 
         return '<select' . $this->attributes($field, 0) . '><option value="">' . esc_html__('Choose one', 'wp-forms') . '</option>' . implode('', $options) . '</select>';
     }
@@ -135,7 +156,7 @@ final readonly class Markup
 
     private function input(Field $field, string $kind, int $at, string $more = ''): string
     {
-        return "<input type=\"{$kind}\" value=\"" . esc_attr($this->answer($field, $at)) . '"' . $this->attributes($field, $at) . $more . '>';
+        return "<input type=\"{$kind}\" value=\"" . esc_textarea($this->answer($field, $at)) . '"' . $this->attributes($field, $at) . $more . '>';
     }
 
     private function attributes(Field $field, int $at): string

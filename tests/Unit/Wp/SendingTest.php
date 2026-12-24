@@ -84,6 +84,15 @@ final class SendingTest extends WordPressTestCase
         self::assertSame(1, Entries::of($id)[0]->unsent);
     }
 
+    public function testTheScriptComesOnlyWithAFormThatNeedsIt(): void
+    {
+        do_shortcode('[formbuilder id=' . Forms::add('Contact', self::FIELDS) . ']');
+        self::assertFalse(wp_script_is('formbuilder'));
+
+        do_shortcode('[formbuilder id=' . Forms::add('Order', [['id' => 1, 'type' => 'total']]) . ']');
+        self::assertTrue(wp_script_is('formbuilder'));
+    }
+
     public function testNothingWasSent(): void
     {
         self::assertSame('', self::send(0, []));

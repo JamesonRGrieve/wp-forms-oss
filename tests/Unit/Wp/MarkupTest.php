@@ -6,9 +6,11 @@ declare(strict_types=1);
 
 namespace FormBuilder\Tests\Unit\Wp;
 
+use FormBuilder\Currency;
 use FormBuilder\FieldType;
 use FormBuilder\Form;
 use FormBuilder\Problem;
+use FormBuilder\Stored;
 use FormBuilder\Wp\Markup;
 use PHPUnit\Framework\Attributes\DataProvider;
 
@@ -38,7 +40,7 @@ final class MarkupTest extends WordPressTestCase
         yield 'product at any price' => [['type' => 'product', 'own_price' => true], [], '<input type="text"'];
         yield 'product' => [['type' => 'product'], [], '<p>The <em>label</em></p>'];
         yield 'section' => [['type' => 'section'], [], '<h3>The <em>label</em></h3>'];
-        yield 'html' => [['type' => 'html', 'label' => '<em>Hi</em><script>x</script>'], [], '<em>Hi</em><p class'];
+        yield 'html' => [['type' => 'html', 'label' => '<em>Hi</em><script>x</script>'], [], '<em>Hi</em></div>'];
     }
 
     /**
@@ -59,8 +61,36 @@ final class MarkupTest extends WordPressTestCase
         $html = self::html([['id' => 1, 'type' => 'section'], ['id' => 2, 'type' => 'number', 'label' => 'Sum', 'formula' => '1 + 1'], ['id' => 3, 'type' => 'total', 'label' => 'Total']], []);
 
         self::assertStringNotContainsString('<h3>', $html);
-        self::assertStringNotContainsString('Sum', $html);
-        self::assertStringNotContainsString('Total', $html);
+        self::assertStringContainsString('hidden>Sum <output data-formbuilder-result="2">', $html);
+        self::assertStringContainsString('hidden>Total <output data-formbuilder-result="total">', $html);
+    }
+
+    public function testTheScriptGetsWhatItNeeds(): void
+    {
+        $rules = ['rules' => [['field' => 1, 'operator' => 'is', 'value' => '&amp; "x"']]];
+        $page = new \WP_HTML_Tag_Processor(self::html([['id' => 1, 'type' => 'text'], ['id' => 2, 'type' => 'product', 'own_price' => true, 'conditions' => $rules]], []));
+        $page->next_tag('form');
+        $sent = Stored::list(json_decode(Stored::text($page->get_attribute('data-formbuilder')), true));
+
+        self::assertSame(['CAD', 2], [$sent['currency'], $sent['decimals']]);
+        self::assertSame([
+            'id' => 2,
+            'type' => 'product',
+            'label' => '',
+            'required' => false,
+            'choices' => [],
+            'conditions' => ['rules' => [['field' => 1, 'operator' => 'is', 'value' => '&amp; "x"']], 'all' => true, 'hides' => false],
+            'formula' => '',
+            'price' => 0,
+            'ownPrice' => true,
+            'product' => 0,
+        ], Stored::list($sent['fields'])[1]);
+        self::assertStringNotContainsString('data-formbuilder=', self::html([['id' => 1, 'type' => 'text']], []));
+    }
+
+    public function testAValueComesBackAsItIsStored(): void
+    {
+        self::assertStringContainsString('value="a &amp;amp; b"', self::html([['id' => 1, 'type' => 'radio', 'choices' => [['text' => 'a &amp; b']]]], []));
     }
 
     public function testAProblemIsToldWithItsField(): void
@@ -90,6 +120,6 @@ final class MarkupTest extends WordPressTestCase
      */
     private static function html(array $fields, array $answers, array $problems = []): string
     {
-        return (new Markup(9, Form::read(['fields' => $fields]), $answers, $problems))->html();
+        return (new Markup(9, Form::read(['fields' => $fields]), new Currency('CAD'), $answers, $problems))->html();
     }
 }

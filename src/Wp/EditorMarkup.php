@@ -33,7 +33,7 @@ final readonly class EditorMarkup
         $types = [];
         foreach (FieldType::cases() as $type) {
             // These aren't printed on a page yet.
-            if (!in_array($type, [FieldType::Upload, FieldType::Rows, FieldType::Total], true)) {
+            if (!in_array($type, [FieldType::Upload, FieldType::Rows], true)) {
                 $types[$type->value] = Words::type($type);
             }
         }
@@ -117,7 +117,7 @@ final readonly class EditorMarkup
 
     private static function line(string $name, string $label, string $value): string
     {
-        return sprintf('<label>%s <input type="text" name="%s" value="%s"></label> ', esc_html($label), esc_attr(self::NAME . $name), esc_attr($value));
+        return sprintf('<label>%s <input type="text" name="%s" value="%s"></label> ', esc_html($label), esc_attr(self::NAME . $name), esc_textarea($value));
     }
 
     private static function area(string $name, string $label, string $value): string
@@ -138,7 +138,7 @@ final readonly class EditorMarkup
         $html = '';
         // Something that isn't there any more stays chosen, so that saving changes nothing by itself.
         foreach ($options + [$current => (string) $current] as $value => $text) {
-            $html .= sprintf('<option value="%s"%s>%s</option>', esc_attr((string) $value), selected((string) $value, (string) $current, false), esc_html($text));
+            $html .= sprintf('<option value="%s"%s>%s</option>', esc_textarea((string) $value), selected((string) $value, (string) $current, false), esc_html($text));
         }
 
         return sprintf('<label>%s <select name="%s">%s</select></label> ', esc_html($label), esc_attr(self::NAME . $name), $html);

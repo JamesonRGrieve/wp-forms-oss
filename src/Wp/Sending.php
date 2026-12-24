@@ -93,7 +93,14 @@ final class Sending
             return sprintf('<p class="formbuilder__thanks" id="formbuilder-%d" role="status">%s</p>', $id, esc_html__('Thank you. Your answers were sent.', 'wp-forms'));
         }
 
-        return ($this->sent === $id ? new Markup($id, $form, $this->answers, $this->problems, $this->failure) : new Markup($id, $form))->html();
+        $currency = Forms::currency($id);
+        $markup = $this->sent === $id ? new Markup($id, $form, $currency, $this->answers, $this->problems, $this->failure) : new Markup($id, $form, $currency);
+        if ($markup->follows()) {
+            $script = dirname(__DIR__, 2) . '/assets/js/forms.js';
+            wp_enqueue_script('formbuilder', plugins_url('assets/js/forms.js', dirname(__DIR__, 2) . '/wp-forms.php'), [], (string) filemtime($script), ['strategy' => 'defer', 'in_footer' => true]);
+        }
+
+        return $markup->html();
     }
 
     /** @return array<int, list<string>> */
