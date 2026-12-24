@@ -10,7 +10,11 @@ function form(): HTMLFormElement {
 }
 
 function send(): Event {
-	const event = new SubmitEvent('submit', { bubbles: true, cancelable: true, submitter: document.querySelector('button') })
+	const event = new SubmitEvent('submit', {
+		bubbles: true,
+		cancelable: true,
+		submitter: document.querySelector('button'),
+	})
 	form().dispatchEvent(event)
 
 	return event
