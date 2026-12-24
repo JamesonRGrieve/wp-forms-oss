@@ -102,13 +102,13 @@ final class Entries
         return array_map(Letter::read(...), array_values(Stored::list(json_decode($letters, true))));
     }
 
-    /** @return list<Entry> those of the last two weeks with an open payment. A bank transfer can take days. */
+    /** @return list<Entry> those of the last two weeks with an open payment. A bank transfer can take days. Of many, any 50. */
     public static function unpaid(): array
     {
         $wpdb = self::database();
         $since = gmdate('Y-m-d H:i:s', time() - 14 * 86400);
 
-        return self::all(Stored::text($wpdb->prepare('SELECT * FROM %i WHERE payment = %s AND sent > %s ORDER BY id LIMIT 50', self::table(), PaymentState::Open->value, $since)));
+        return self::all(Stored::text($wpdb->prepare('SELECT * FROM %i WHERE payment = %s AND sent > %s ORDER BY RAND() LIMIT 50', self::table(), PaymentState::Open->value, $since)));
     }
 
     public static function find(int $id): ?Entry

@@ -78,6 +78,21 @@ final class SettingsPageTest extends WordPressTestCase
         self::assertStringNotContainsString('Remove the key', self::shown());
     }
 
+    public function testPayPalAndSquare(): void
+    {
+        $halves = ['currency' => 'CAD', 'paypal_id' => 'client', 'square_location' => 'L1', 'test' => '1'];
+        self::save($halves + ['paypal_secret' => 'hush-p', 'square_token' => 'hush-s']);
+        self::save($halves);
+        $html = self::shown();
+
+        self::assertEquals(new Settings(paypalId: 'client', paypalSecret: 'hush-p', squareLocation: 'L1', squareToken: 'hush-s', test: true), Settings::read());
+        self::assertStringContainsString('name="test" value="1" checked', $html);
+        self::assertStringNotContainsString('hush', $html);
+
+        self::save(['currency' => 'CAD']);
+        self::assertEquals(new Settings(), Settings::read());
+    }
+
     public function testNobodyElseSaves(): void
     {
         self::save(['currency' => 'EUR', '_wpnonce' => 'made up']);

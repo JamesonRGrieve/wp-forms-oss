@@ -31,14 +31,20 @@ final class SettingsPage
         printf('<form method="post" action="%s"><input type="hidden" name="action" value="%s">%s', esc_url(admin_url('admin-post.php')), esc_attr(self::SAVE), wp_nonce_field(self::SAVE, display: false));
         printf('<p><label>%s <input type="text" name="currency" value="%s" size="3" maxlength="3"></label></p>', esc_html__('Currency, such as CAD or EUR', 'wp-forms'), esc_attr($settings->currency));
         echo '<h2>Cloudflare Turnstile</h2><p>' . esc_html__('Keeps programs from sending your forms. Cloudflare gives you both keys. Without them it is off.', 'wp-forms') . '</p>';
-        printf('<p><label>%s <input type="text" class="regular-text" name="site_key" value="%s"></label></p>', esc_html__('Site key', 'wp-forms'), esc_attr($settings->siteKey));
-        // The secret itself never goes back to a browser.
-        printf('<p><label>%s <input type="password" class="regular-text" name="secret" value="" autocomplete="off" placeholder="%s"></label></p>', esc_html__('Secret key', 'wp-forms'), $settings->secret === '' ? '' : esc_attr__('Saved; empty keeps it', 'wp-forms'));
+        self::line('site_key', __('Site key', 'wp-forms'), $settings->siteKey);
+        self::secret('secret', __('Secret key', 'wp-forms'), $settings->secret);
         echo '<h2>Stripe</h2><p>' . esc_html__('Takes the payments of forms that ask for one, on its own page. A key that starts with sk_test_ or rk_test_ takes no real money.', 'wp-forms') . '</p>';
-        printf('<p><label>%s <input type="password" class="regular-text" name="stripe_key" value="" autocomplete="off" placeholder="%s"></label></p>', esc_html__('Secret or restricted key', 'wp-forms'), $settings->stripeKey === '' ? '' : esc_attr__('Saved; empty keeps it', 'wp-forms'));
+        self::secret('stripe_key', __('Secret or restricted key', 'wp-forms'), $settings->stripeKey);
         if ($settings->stripeKey !== '') {
-            printf('<p><label><input type="checkbox" name="stripe_remove" value="1"> %s</label></p>', esc_html__('Remove the key', 'wp-forms'));
+            self::box('stripe_remove', __('Remove the key', 'wp-forms'), false);
         }
+        echo '<h2>PayPal</h2>';
+        self::line('paypal_id', __('Client ID', 'wp-forms'), $settings->paypalId);
+        self::secret('paypal_secret', __('Secret', 'wp-forms'), $settings->paypalSecret);
+        echo '<h2>Square</h2>';
+        self::line('square_location', __('Location ID', 'wp-forms'), $settings->squareLocation);
+        self::secret('square_token', __('Access token', 'wp-forms'), $settings->squareToken);
+        self::box('test', __('PayPal and Square are being tried out (sandbox) and take no real money', 'wp-forms'), $settings->test);
         echo get_submit_button(), '</form></div>';
     }
 
@@ -48,14 +54,37 @@ final class SettingsPage
             $before = Settings::read();
             $sent = static fn(string $name): string => trim(Stored::text(wp_unslash($_POST[$name] ?? '')));
             $currency = strtoupper($sent('currency'));
-            $secret = $sent('secret') === '' ? $before->secret : $sent('secret');
-            $stripeKey = match (true) {
-                $sent('stripe_remove') === '1' => '',
-                $sent('stripe_key') === '' => $before->stripeKey,
-                default => $sent('stripe_key'),
-            };
-            (new Settings(preg_match('/^[A-Z]{3}$/D', $currency) === 1 ? $currency : $before->currency, $sent('site_key'), $sent('site_key') === '' ? '' : $secret, $stripeKey))->save();
+            $kept = static fn(string $name, string $before): string => $sent($name) === '' ? $before : $sent($name);
+            // Without its other half a secret is of no use, and emptying that half is how it's removed.
+            $half = static fn(string $of, string $name, string $before): string => $sent($of) === '' ? '' : $kept($name, $before);
+            (new Settings(
+                preg_match('/^[A-Z]{3}$/D', $currency) === 1 ? $currency : $before->currency,
+                $sent('site_key'),
+                $half('site_key', 'secret', $before->secret),
+                $sent('stripe_remove') === '1' ? '' : $kept('stripe_key', $before->stripeKey),
+                $sent('paypal_id'),
+                $half('paypal_id', 'paypal_secret', $before->paypalSecret),
+                $sent('square_location'),
+                $half('square_location', 'square_token', $before->squareToken),
+                $sent('test') === '1',
+            ))->save();
         }
         wp_safe_redirect(admin_url('admin.php?page=' . self::PAGE . '&saved=1')) && exit;
+    }
+
+    private static function line(string $name, string $label, string $value): void
+    {
+        printf('<p><label>%s <input type="text" class="regular-text" name="%s" value="%s"></label></p>', esc_html($label), esc_attr($name), esc_attr($value));
+    }
+
+    /** The secret itself never goes back to a browser. */
+    private static function secret(string $name, string $label, #[\SensitiveParameter] string $saved): void
+    {
+        printf('<p><label>%s <input type="password" class="regular-text" name="%s" value="" autocomplete="off" placeholder="%s"></label></p>', esc_html($label), esc_attr($name), $saved === '' ? '' : esc_attr__('Saved; empty keeps it', 'wp-forms'));
+    }
+
+    private static function box(string $name, string $label, bool $ticked): void
+    {
+        printf('<p><label><input type="checkbox" name="%s" value="1"%s> %s</label></p>', esc_attr($name), checked($ticked, true, false), esc_html($label));
     }
 }

@@ -35,7 +35,7 @@ final readonly class EditorMarkup
             $types[$type->value] = Words::type($type);
         }
         $html .= '<p>' . self::choose('[add]', __('Add a field', 'wp-forms'), ['' => '—'] + $types, '') . '</p><h2>' . esc_html__('Payment', 'wp-forms') . '</h2><p>'
-            . self::choose('[payment]', __('The total is', 'wp-forms'), ['' => __('only written down', 'wp-forms'), 'stripe' => __('paid with Stripe', 'wp-forms')], $this->form->payment) . '</p><h2>' . esc_html__('Emails', 'wp-forms') . '</h2>';
+            . self::choose('[payment]', __('The total is', 'wp-forms'), ['' => __('only written down', 'wp-forms'), 'stripe' => __('paid with Stripe', 'wp-forms'), 'paypal' => __('paid with PayPal', 'wp-forms'), 'square' => __('paid with Square', 'wp-forms')], $this->form->payment) . '</p><h2>' . esc_html__('Emails', 'wp-forms') . '</h2>';
         foreach ($this->form->emails as $at => $email) {
             $html .= $this->email($email, $at, self::box("[emails][{$at}][delete]", __('Delete this email', 'wp-forms'), false));
         }

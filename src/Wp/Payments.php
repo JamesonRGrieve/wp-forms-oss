@@ -106,9 +106,14 @@ final class Payments
 
     private static function provider(string $name): ?Provider
     {
-        $key = Settings::read()->stripeKey;
+        $settings = Settings::read();
 
-        return $name === 'stripe' && $key !== '' ? new Stripe($key) : null;
+        return match (true) {
+            $name === 'stripe' && $settings->stripeKey !== '' => new Stripe($settings->stripeKey),
+            $name === 'paypal' && $settings->paypalSecret !== '' => new PayPal($settings->paypalId, $settings->paypalSecret, $settings->test),
+            $name === 'square' && $settings->squareToken !== '' => new Square($settings->squareLocation, $settings->squareToken, $settings->test),
+            default => null,
+        };
     }
 
     /** So that nobody can try out the numbers of other people's entries. */

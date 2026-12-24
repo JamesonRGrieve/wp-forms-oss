@@ -10,7 +10,7 @@ Free, without a paid tier, adverts or notices.
 - **Conditions**: a question, a section or a whole step can wait for an answer. So can an email.
 - **Calculations** with the answers and prices, such as `{3} * 1.5`, where 3 is the number of a field.
 - **Steps** with Back and Next. The visitor hears what is missing before the next step.
-- **Payments** with Stripe, on Stripe's own page: no card number comes near your site.
+- **Payments** with Stripe, PayPal or Square, on their own pages: no card number comes near your site.
 - **Emails** to you and, if you say so, to the visitor, each with its own conditions.
 - **Entries** in a table of their own, with the files, under *Forms* in the admin.
 - **Spam protection** without puzzles: a hidden field, and Cloudflare Turnstile once you enter its keys.
@@ -27,15 +27,20 @@ Turnstile needs it.
 
 ## Payments
 
-1. Under *Forms → Settings*, enter a key from Stripe. A restricted key needs to write Checkout Sessions only. Start with
-   a test key.
-2. In the form, choose *The total is paid with Stripe*.
+1. Under *Forms → Settings*, enter the keys of the company that takes your payments. Start with test keys.
+   - **Stripe**: a secret key, or a restricted one that may write Checkout Sessions.
+   - **PayPal**: the client ID and secret of a REST app.
+   - **Square**: an access token and the ID of the location. The currency has to be the location's.
+2. In the form, choose who takes the payment.
 
-The entry is stored first, marked as not paid yet. It becomes paid once Stripe itself says that the whole amount came in,
-and only then the emails go out. The site asks Stripe when the visitor returns, and every ten minutes for those who
-don't. You don't have to set up a webhook, but WordPress's scheduled tasks have to run.
+The entry is stored first, marked as not paid yet. It becomes paid once the company itself says that the whole amount
+came in, and only then the emails go out. The site asks when the visitor returns, and every ten minutes for those who
+don't, for two weeks. You don't have to set up a webhook, but WordPress's scheduled tasks have to run: with PayPal the
+site collects the money itself after the visitor agreed.
 
-If Stripe can't be reached, nothing is stored and the visitor is told so.
+If the company can't be reached, nothing is stored and the visitor is told so.
+
+Square has no button to go back without paying. An unpaid link of Square's is withdrawn after a day.
 
 ## Files visitors send
 
@@ -56,8 +61,8 @@ The filter `formbuilder_currency` changes the currency of one form; it gets the 
 
 ## What it doesn't do yet
 
-- Take payments with PayPal or Square, or repeat a payment every month.
-- Pay money back. Do that at Stripe; the entry stays marked as paid.
+- Repeat a payment every month.
+- Pay money back. Do that where it was paid; the entry stays marked as paid.
 - Bring over forms and entries from other form plugins.
 - Drag fields around: you give each one its place as a number.
 

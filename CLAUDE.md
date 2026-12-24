@@ -27,6 +27,8 @@ a working name (operator question #750): no public repo before it is settled. PH
   somebody touches a form, and holds a form that is sent sooner. Test an instant submission after every change to it.
 - `src/Wp/Payments` sends a visitor to a `Provider`'s own page and asks it later what came of it; an address to return to
   proves nothing. `Entries::settle()` lets one of two simultaneous checks through, so emails go out once.
+- `StripeSession`, `PayPalOrder` and `SquareLink` know what each company wants to hear and what its answers mean; `Stripe`,
+  `PayPal` and `Square` in `src/Wp` ask them. PayPal's money has to be collected, and Square's links never expire.
 - `src/Secret` encrypts the keys in the settings. They are never printed.
 - `src/admin/steps.ts` shows a form with pages one step at a time. The server doesn't know about steps.
 - `uninstall.php` removes the settings with the secret key; forms, entries and files stay.
