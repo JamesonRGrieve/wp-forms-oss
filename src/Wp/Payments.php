@@ -13,6 +13,7 @@ use FormBuilder\Payment;
 use FormBuilder\PaymentState;
 use FormBuilder\Provider;
 use FormBuilder\Purchase;
+use FormBuilder\Stored;
 
 /**
  * Takes a visitor to the page where they pay, and finds out whether they did. Only the company that takes the money is
@@ -113,6 +114,6 @@ final class Payments
     /** So that nobody can try out the numbers of other people's entries. */
     private static function proof(int $entry): string
     {
-        return wp_hash("formbuilder-payment-{$entry}");
+        return Stored::text(wp_hash("formbuilder-payment-{$entry}"));
     }
 }

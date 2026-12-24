@@ -42,7 +42,7 @@ final class PaymentsTest extends WordPressTestCase
         add_filter('pre_http_request', function (mixed $done, mixed $request, string $address): array|\WP_Error {
             $this->asked[] = [$address, Stored::list($request)];
 
-            return $this->session === [] ? new \WP_Error('down') : ['body' => (string) wp_json_encode($this->session), 'headers' => [], 'response' => ['code' => 200, 'message' => 'OK'], 'cookies' => []];
+            return $this->answer();
         }, 10, 3);
         add_filter('pre_wp_mail', function (): bool {
             ++$this->emails;
@@ -69,13 +69,13 @@ final class PaymentsTest extends WordPressTestCase
         self::assertSame('Basic ' . base64_encode('sk_test_1:'), Stored::list($request['headers'])['Authorization']);
         self::assertSame(['2900', 'cad', 'Order', 'ann@example.com'], [$body['line_items[0][price_data][unit_amount]'], $body['line_items[0][price_data][currency]'], $body['line_items[0][price_data][product_data][name]'], $body['customer_email']]);
         self::assertSame("http://shop.example/order/?colour=red&formbuilder_cancelled={$form}#formbuilder-{$form}", $body['cancel_url']);
-        self::assertSame([PaymentState::Open, 0], [Entries::of($form)[0]->payment?->state, $this->emails]);
+        self::assertSame([PaymentState::Open, 0], [$this->state($form), $this->emails]);
 
         $this->session = self::PAID;
         $html = $this->back($form, $body['success_url']);
 
         self::assertStringContainsString('Your payment has come in', $html);
-        self::assertSame([PaymentState::Paid, 1], [Entries::of($form)[0]->payment?->state, $this->emails]);
+        self::assertSame([PaymentState::Paid, 1], [$this->state($form), $this->emails]);
         self::assertSame('https://api.stripe.com/v1/checkout/sessions/cs_1', $this->asked[1][0]);
 
         $this->back($form, $body['success_url']);
@@ -93,7 +93,7 @@ final class PaymentsTest extends WordPressTestCase
         $html = $this->back($form, $address);
         self::assertStringContainsString('You have not paid', $html);
         self::assertStringContainsString('<form', $html);
-        self::assertSame([PaymentState::Failed, 0], [Entries::of($form)[0]->payment?->state, $this->emails]);
+        self::assertSame([PaymentState::Failed, 0], [$this->state($form), $this->emails]);
     }
 
     public function testWhoeverCancelsSeesTheFormAgain(): void
@@ -115,14 +115,14 @@ final class PaymentsTest extends WordPressTestCase
 
         $this->session = [];
         do_action(Payments::CHECK);
-        self::assertSame(PaymentState::Open, Entries::of($form)[0]->payment?->state);
+        self::assertSame(PaymentState::Open, $this->state($form));
         self::assertNotFalse(wp_next_scheduled(Payments::CHECK), 'it asks again');
         wp_clear_scheduled_hook(Payments::CHECK);
 
         $this->session = self::PAID;
         add_filter('pre_wp_mail', '__return_false', 30);
         do_action(Payments::CHECK);
-        self::assertSame([PaymentState::Paid, 1], [Entries::of($form)[0]->payment?->state, Entries::of($form)[0]->unsent]);
+        self::assertSame([PaymentState::Paid, 1], [$this->state($form), Entries::of($form)[0]->unsent]);
         self::assertFalse(wp_next_scheduled(Payments::CHECK));
     }
 
@@ -152,6 +152,17 @@ final class PaymentsTest extends WordPressTestCase
 
         self::assertStringContainsString('formbuilder_sent', $this->target);
         self::assertSame([null, 1, []], [Entries::of($form)[0]->payment, $this->emails, $this->asked]);
+    }
+
+    /** @return array<string, mixed>|\WP_Error */
+    private function answer(): array|\WP_Error
+    {
+        return $this->session === [] ? new \WP_Error('down') : ['body' => (string) wp_json_encode($this->session), 'headers' => [], 'response' => ['code' => 200, 'message' => 'OK'], 'cookies' => []];
+    }
+
+    private function state(int $form): ?PaymentState
+    {
+        return Entries::of($form)[0]->payment?->state;
     }
 
     private function order(string $quantity = '2'): int
