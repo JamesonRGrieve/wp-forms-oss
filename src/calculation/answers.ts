@@ -139,11 +139,11 @@ export class Answers {
 	/** The page and the section it stands in. */
 	private around(field: Field): Field[] {
 		const before = this.fields.slice(0, this.fields.indexOf(field))
-		const page = field.type === 'page' ? -1 : before.findLastIndex(({ type }) => type === 'page')
-		const section =
-			field.type === 'page' || field.type === 'section' ? -1 : before.findLastIndex(({ type }) => type === 'section')
+		const types = before.map(({ type }) => type)
+		const page = field.type === 'page' ? -1 : types.lastIndexOf('page')
+		const section = field.type === 'page' || field.type === 'section' ? -1 : types.lastIndexOf('section')
 
-		return before.filter((_, at) => at === page || (at === section && section > page))
+		return before.filter((outer) => outer === before[page] || (section > page && outer === before[section]))
 	}
 
 	private wanted(field: Field): boolean {

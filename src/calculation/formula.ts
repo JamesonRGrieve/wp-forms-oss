@@ -2,7 +2,7 @@
 /** The same as Formula.php, for what a visitor sees while filling in. What can't be worked out is NaN. */
 
 /** The number for a field, and for the part of it asked for, if any. */
-export type Value = (field: string, part: string) => number
+type Value = (field: string, part: string) => number
 
 interface Token {
 	kind: 'number' | 'field' | 'sign'
