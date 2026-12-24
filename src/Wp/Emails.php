@@ -9,33 +9,42 @@ namespace FormBuilder\Wp;
 use FormBuilder\Email;
 use FormBuilder\Entry;
 use FormBuilder\Form;
+use FormBuilder\Letter;
 use FormBuilder\Stored;
 use FormBuilder\Visibility;
 
-/** Sends the emails of a form. The entry is already stored by then, so a mail server that fails loses nothing. */
+/** Writes and sends the emails of a form. The entry is already stored by then, so a mail server that fails loses nothing. */
 final class Emails
 {
-    /** @return int how many couldn't be sent */
-    public static function send(Form $form, Entry $entry, Visibility $visibility): int
+    /** @return list<Letter> */
+    public static function write(Form $form, Entry $entry, Visibility $visibility): array
     {
-        $failed = 0;
+        $letters = [];
         foreach ($form->emails as $email) {
             $to = $email->toField > 0 ? self::address($visibility, $email->toField) : $email->to;
             // Visitors don't have to give their address, and then there is nobody to write to.
             if (($email->toField > 0 && $to === '') || !$email->conditions->show($visibility->answers(...))) {
                 continue;
             }
-            $reply = self::address($visibility, $email->replyField);
-            $sent = wp_mail(
+            $letters[] = new Letter(
                 $to === '' ? Stored::text(get_option('admin_email')) : $to,
                 $email->subject === '' ? $form->title : $email->subject,
                 self::text($email, $entry),
-                $reply === '' ? [] : ["Reply-To: {$reply}"],
+                self::address($visibility, $email->replyField),
             );
-            $failed += $sent ? 0 : 1;
         }
 
-        return $failed;
+        return $letters;
+    }
+
+    /**
+     * @param list<Letter> $letters
+     *
+     * @return int how many couldn't be sent
+     */
+    public static function post(array $letters): int
+    {
+        return count(array_filter($letters, static fn(Letter $letter): bool => !wp_mail($letter->to, $letter->subject, $letter->text, $letter->reply === '' ? [] : ["Reply-To: {$letter->reply}"])));
     }
 
     private static function text(Email $email, Entry $entry): string
@@ -52,7 +61,7 @@ final class Emails
     }
 
     /** Nothing but a real address: it ends up in the head of an email. */
-    private static function address(Visibility $visibility, int $field): string
+    public static function address(Visibility $visibility, int $field): string
     {
         return Stored::text(is_email(trim($visibility->answers($field)[0] ?? '')));
     }

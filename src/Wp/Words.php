@@ -9,6 +9,7 @@ namespace FormBuilder\Wp;
 use FormBuilder\Currency;
 use FormBuilder\FieldType;
 use FormBuilder\Operator;
+use FormBuilder\PaymentState;
 use FormBuilder\Problem;
 
 final class Words
@@ -67,6 +68,15 @@ final class Words
     public static function answers(array $answers): string
     {
         return implode(', ', array_filter($answers, static fn(string $answer): bool => trim($answer) !== ''));
+    }
+
+    public static function payment(PaymentState $state): string
+    {
+        return match ($state) {
+            PaymentState::Open => __('Not paid yet', 'wp-forms'),
+            PaymentState::Paid => __('Paid', 'wp-forms'),
+            PaymentState::Failed => __('Not paid', 'wp-forms'),
+        };
     }
 
     /** What a visitor reads when an answer isn't right. */

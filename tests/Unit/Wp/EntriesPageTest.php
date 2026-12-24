@@ -7,6 +7,8 @@ declare(strict_types=1);
 namespace FormBuilder\Tests\Unit\Wp;
 
 use FormBuilder\Entry;
+use FormBuilder\Payment;
+use FormBuilder\PaymentState;
 use FormBuilder\Wp\Entries;
 use FormBuilder\Wp\EntriesPage;
 use FormBuilder\Wp\Forms;
@@ -40,6 +42,22 @@ final class EntriesPageTest extends WordPressTestCase
         self::assertStringContainsString('<strong>Who &amp; why</strong></dt><dd>&lt;script&gt;x&lt;/script&gt;, two<br />', $html);
         self::assertStringContainsString('<td>14.50 CAD</td>', $html);
         self::assertStringContainsString('An email about this could not be sent.', $html);
+    }
+
+    public function testShowsWhetherItWasPaid(): void
+    {
+        $id = Forms::add('Order', []);
+        $entries = array_map(static fn(): int => Entries::add(new Entry($id, [], 1450, 'CAD')), range(1, 3));
+        foreach ($entries as $entry) {
+            Entries::wait($entry, new Payment('stripe', 'cs_1'), []);
+        }
+        Entries::settle($entries[1], PaymentState::Paid);
+        Entries::settle($entries[2], PaymentState::Failed);
+        $html = self::shown();
+
+        foreach (['Not paid yet', 'Paid', 'Not paid'] as $words) {
+            self::assertStringContainsString("<td>14.50 CAD<br>{$words}</td>", $html);
+        }
     }
 
     public function testNothingToShow(): void

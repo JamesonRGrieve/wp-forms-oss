@@ -81,7 +81,7 @@ final class EntriesPage
             esc_html(get_date_from_gmt($entry->sent, $format)),
             $entry->unsent === 0 ? '' : '<br><strong>' . esc_html__('An email about this could not be sent.', 'wp-forms') . '</strong>',
             $answers,
-            $entry->total === null ? '' : esc_html(Words::money($entry->total, $entry->currency)),
+            $entry->total === null ? '' : esc_html(Words::money($entry->total, $entry->currency)) . ($entry->payment === null ? '' : '<br>' . esc_html(Words::payment($entry->payment->state))),
             esc_url(admin_url('admin-post.php')),
             esc_attr(self::DELETE),
             $entry->id,

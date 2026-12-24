@@ -41,7 +41,8 @@ final readonly class Draft
             $sorted[] = ['id' => ++$last, 'type' => $type->value];
         }
 
-        return ['fields' => $sorted, 'last' => $last] + (isset($sent['emails']) ? ['emails' => $this->emails($stored, Stored::list($sent['emails']))] : []) + $stored;
+        return ['fields' => $sorted, 'last' => $last] + (isset($sent['emails']) ? ['emails' => $this->emails($stored, Stored::list($sent['emails']))] : [])
+            + (isset($sent['payment']) ? ['payment' => Stored::text($sent['payment'])] : []) + $stored;
     }
 
     /**

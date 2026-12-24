@@ -25,6 +25,9 @@ a working name (operator question #750): no public repo before it is settled. PH
   `uploads/formbuilder` or where the filter `formbuilder_files` says. Only `EntriesPage` hands them out.
 - `src/Wp/Turnstile` asks Cloudflare whether a visitor is a person; `src/admin/human.ts` loads its script only when
   somebody touches a form, and holds a form that is sent sooner. Test an instant submission after every change to it.
+- `src/Wp/Payments` sends a visitor to a `Provider`'s own page and asks it later what came of it; an address to return to
+  proves nothing. `Entries::settle()` lets one of two simultaneous checks through, so emails go out once.
+- `src/Secret` encrypts the keys in the settings. They are never printed.
 - `src/admin/steps.ts` shows a form with pages one step at a time. The server doesn't know about steps.
 - `uninstall.php` removes the settings with the secret key; forms, entries and files stay.
 - `Stored` gives every value that comes from WordPress its type, once, where it comes in.

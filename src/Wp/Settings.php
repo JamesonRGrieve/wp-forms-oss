@@ -6,6 +6,7 @@ declare(strict_types=1);
 
 namespace FormBuilder\Wp;
 
+use FormBuilder\Secret;
 use FormBuilder\Stored;
 
 /** What holds for every form of the site. */
@@ -13,20 +14,31 @@ final readonly class Settings
 {
     private const OPTION = 'formbuilder_settings';
 
-    public function __construct(public string $currency = 'CAD', public string $siteKey = '', public string $secret = '') {}
+    public function __construct(public string $currency = 'CAD', public string $siteKey = '', #[\SensitiveParameter] public string $secret = '', #[\SensitiveParameter] public string $stripeKey = '') {}
 
     public static function read(): self
     {
         $stored = Stored::list(get_option(self::OPTION));
         $currency = Stored::text($stored['currency'] ?? '');
 
-        return new self($currency === '' ? 'CAD' : $currency, Stored::text($stored['site_key'] ?? ''), Stored::text($stored['secret'] ?? ''));
+        return new self($currency === '' ? 'CAD' : $currency, Stored::text($stored['site_key'] ?? ''), self::unlock($stored['secret'] ?? ''), self::unlock($stored['stripe_key'] ?? ''));
     }
 
     public function save(): void
     {
         // Not with every page: only pages with a form need them.
-        update_option(self::OPTION, ['currency' => $this->currency, 'site_key' => $this->siteKey, 'secret' => $this->secret], false);
+        update_option(self::OPTION, ['currency' => $this->currency, 'site_key' => $this->siteKey, 'secret' => self::lock($this->secret), 'stripe_key' => self::lock($this->stripeKey)], false);
+    }
+
+    private static function lock(#[\SensitiveParameter] string $secret): string
+    {
+        return $secret === '' ? '' : (new Secret(wp_salt()))->lock($secret);
+    }
+
+    /** Empty after the site's own keys changed. Then it has to be entered again. */
+    private static function unlock(mixed $stored): string
+    {
+        return (new Secret(wp_salt()))->unlock(Stored::text($stored)) ?? '';
     }
 
     public static function delete(): void

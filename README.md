@@ -10,6 +10,7 @@ Free, without a paid tier, adverts or notices.
 - **Conditions**: a question, a section or a whole step can wait for an answer. So can an email.
 - **Calculations** with the answers and prices, such as `{3} * 1.5`, where 3 is the number of a field.
 - **Steps** with Back and Next. The visitor hears what is missing before the next step.
+- **Payments** with Stripe, on Stripe's own page: no card number comes near your site.
 - **Emails** to you and, if you say so, to the visitor, each with its own conditions.
 - **Entries** in a table of their own, with the files, under *Forms* in the admin.
 - **Spam protection** without puzzles: a hidden field, and Cloudflare Turnstile once you enter its keys.
@@ -23,6 +24,18 @@ Turnstile needs it.
 1. Go to *Forms → Add a form*. Every time you save, you can add one more field.
 2. Put the shortcode shown above the form on a page: `[formbuilder id=12]`.
 3. Under *Forms → Settings*, choose the currency and enter the Turnstile keys.
+
+## Payments
+
+1. Under *Forms → Settings*, enter a key from Stripe. A restricted key needs to write Checkout Sessions only. Start with
+   a test key.
+2. In the form, choose *The total is paid with Stripe*.
+
+The entry is stored first, marked as not paid yet. It becomes paid once Stripe itself says that the whole amount came in,
+and only then the emails go out. The site asks Stripe when the visitor returns, and every ten minutes for those who
+don't. You don't have to set up a webhook, but WordPress's scheduled tasks have to run.
+
+If Stripe can't be reached, nothing is stored and the visitor is told so.
 
 ## Files visitors send
 
@@ -43,13 +56,14 @@ The filter `formbuilder_currency` changes the currency of one form; it gets the 
 
 ## What it doesn't do yet
 
-- Take payments. It works out and stores the total.
+- Take payments with PayPal or Square, or repeat a payment every month.
+- Pay money back. Do that at Stripe; the entry stays marked as paid.
 - Bring over forms and entries from other form plugins.
 - Drag fields around: you give each one its place as a number.
 
 ## If you delete the plugin
 
-Your settings go, the Turnstile keys included. Your forms, the entries and the files stay.
+Your settings go, the keys included. Your forms, the entries and the files stay.
 
 ## Status
 

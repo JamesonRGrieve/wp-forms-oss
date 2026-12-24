@@ -79,7 +79,7 @@ final class EmailsTest extends WordPressTestCase
         $form = Form::read(['title' => 'Order', 'fields' => self::FIELDS] + ($emails === null ? [] : ['emails' => $emails]));
         $currency = new Currency('CAD');
         $visibility = new Visibility($form, $answers, $currency);
-        self::assertSame(0, Emails::send($form, Entry::of(1, $form, $visibility, $currency), $visibility));
+        self::assertSame(0, Emails::post(Emails::write($form, Entry::of(1, $form, $visibility, $currency), $visibility)));
         remove_filter('pre_wp_mail', $catch);
 
         return $sent;

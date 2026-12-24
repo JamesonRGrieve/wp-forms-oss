@@ -63,6 +63,21 @@ final class SettingsPageTest extends WordPressTestCase
         self::assertEquals(new Settings('EUR'), Settings::read());
     }
 
+    public function testTheKeyForPayments(): void
+    {
+        self::save(['currency' => 'CAD', 'stripe_key' => 'sk_test_1']);
+        self::save(['currency' => 'CAD']);
+        $html = self::shown();
+
+        self::assertSame('sk_test_1', Settings::read()->stripeKey);
+        self::assertStringContainsString('Remove the key', $html);
+        self::assertStringNotContainsString('sk_test_1', $html . wp_json_encode(get_option('formbuilder_settings')));
+
+        self::save(['currency' => 'CAD', 'stripe_remove' => '1']);
+        self::assertSame('', Settings::read()->stripeKey);
+        self::assertStringNotContainsString('Remove the key', self::shown());
+    }
+
     public function testNobodyElseSaves(): void
     {
         self::save(['currency' => 'EUR', '_wpnonce' => 'made up']);

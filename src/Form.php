@@ -11,8 +11,9 @@ final readonly class Form
     /**
      * @param array<int, Field> $fields in the order they are shown, by their id
      * @param list<Email> $emails
+     * @param string $payment who takes the money; empty when the total is only written down
      */
-    private function __construct(public string $title, public array $fields, public array $emails) {}
+    private function __construct(public string $title, public array $fields, public array $emails, public string $payment) {}
 
     public static function read(mixed $stored): self
     {
@@ -27,7 +28,7 @@ final readonly class Form
         // A form that says nothing about emails tells the administrator. An empty list means none.
         $emails = array_map(Email::read(...), array_values(Stored::list($stored['emails'] ?? [[]])));
 
-        return new self(Stored::text($stored['title'] ?? ''), $fields, $emails);
+        return new self(Stored::text($stored['title'] ?? ''), $fields, $emails, Stored::text($stored['payment'] ?? ''));
     }
 
     public function takesFiles(): bool

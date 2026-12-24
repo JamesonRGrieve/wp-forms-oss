@@ -37,6 +37,6 @@ final class EntriesTest extends WordPressTestCase
         update_option('formbuilder_entries_version', 'old');
         Entries::install();
 
-        self::assertSame([$id, '1'], [Entries::of(503)[0]->id, get_option('formbuilder_entries_version')]);
+        self::assertSame([$id, '2'], [Entries::of(503)[0]->id, get_option('formbuilder_entries_version')]);
     }
 }

@@ -9,7 +9,11 @@ namespace FormBuilder\Wp;
 use FormBuilder\Checker;
 use FormBuilder\Currency;
 use FormBuilder\Entry;
+use FormBuilder\Field;
+use FormBuilder\FieldType;
 use FormBuilder\Form;
+use FormBuilder\Letter;
+use FormBuilder\PaymentState;
 use FormBuilder\Problem;
 use FormBuilder\Stored;
 use FormBuilder\Visibility;
@@ -28,6 +32,7 @@ final class Sending
     /** @var array<int, Problem> */
     private array $problems = [];
     private string $failure = '';
+    private ?Entry $returned = null;
 
     public function register(): void
     {
@@ -41,6 +46,7 @@ final class Sending
      */
     private function take(): void
     {
+        $this->returned = Payments::returned(Stored::text($_GET[Payments::PAID] ?? ''));
         $id = Stored::number($_POST[self::BUTTON] ?? 0);
         $form = Forms::find($id);
         if ($form === null) {
@@ -66,34 +72,60 @@ final class Sending
             return;
         }
         // Whoever falls into the trap is thanked like everybody else, so that they learn nothing.
-        if (Stored::text($_POST[self::TRAP] ?? '') === '' && !self::keep($id, $form, $visibility, $currency, $uploads)) {
-            $this->failure = __('Your answers could not be saved. Please try again.', 'wp-forms');
+        if (Stored::text($_POST[self::TRAP] ?? '') === '') {
+            $entry = self::keep($id, $form, $visibility, $currency, $uploads);
+            if ($entry === null) {
+                $this->failure = __('Your answers could not be saved. Please try again.', 'wp-forms');
 
-            return;
+                return;
+            }
+            $letters = Emails::write($form, $entry, $visibility);
+            if ($form->payment !== '' && ($entry->total ?? 0) > 0) {
+                $this->pay($form, $entry, $letters, $visibility);
+
+                return;
+            }
+            $unsent = Emails::post($letters);
+            if ($unsent > 0) {
+                Entries::unsent($entry->id, $unsent);
+            }
         }
         // To a page of its own, so that reloading it doesn't send the form twice.
         wp_safe_redirect(add_query_arg(self::THANKS, $id) . "#formbuilder-{$id}", 303) && exit;
     }
 
-    private static function keep(int $of, Form $form, Visibility $visibility, Currency $currency, Uploads $uploads): bool
+    /** @param list<Letter> $letters */
+    private function pay(Form $form, Entry $entry, array $letters, Visibility $visibility): void
+    {
+        $emails = array_map(static fn(Field $field): string => $field->type === FieldType::Email ? Emails::address($visibility, $field->id) : '', $form->fields);
+        $page = remove_query_arg([self::THANKS, Payments::PAID, Payments::CANCELLED], set_url_scheme('http://' . Stored::text(wp_unslash($_SERVER['HTTP_HOST'] ?? '')) . Stored::text(wp_unslash($_SERVER['REQUEST_URI'] ?? ''))));
+        $address = Payments::start($form->payment, $form->title, $entry, $letters, array_values(array_filter($emails, static fn(string $email): bool => $email !== ''))[0] ?? '', $page);
+        if ($address === null) {
+            Entries::delete($entry->id);
+            $this->failure = __('The payment could not be started, so nothing was sent. Please try again or contact us.', 'wp-forms');
+
+            return;
+        }
+        // Not wp_safe_redirect(): it only knows the site itself.
+        wp_redirect($address, 303) && exit;
+    }
+
+    /** @return ?Entry with its id; null when it couldn't be stored */
+    private static function keep(int $of, Form $form, Visibility $visibility, Currency $currency, Uploads $uploads): ?Entry
     {
         $files = $uploads->keep($visibility);
         if ($files === null) {
-            return false;
+            return null;
         }
         $entry = Entry::of($of, $form, $visibility, $currency, $files);
         $id = Entries::add($entry);
         if ($id === 0) {
             Uploads::delete($entry->files());
 
-            return false;
-        }
-        $unsent = Emails::send($form, $entry, $visibility);
-        if ($unsent > 0) {
-            Entries::unsent($id, $unsent);
+            return null;
         }
 
-        return true;
+        return Entries::find($id);
     }
 
     private function show(mixed $attributes): string
@@ -107,6 +139,16 @@ final class Sending
             return sprintf('<p class="formbuilder__thanks" id="formbuilder-%d" role="status">%s</p>', $id, esc_html__('Thank you. Your answers were sent.', 'wp-forms'));
         }
 
+        $state = $this->returned?->form === $id ? $this->returned->payment?->state : null;
+        if ($state === PaymentState::Paid || $state === PaymentState::Open) {
+            return sprintf('<p class="formbuilder__thanks" id="formbuilder-%d" role="status">%s</p>', $id, $state === PaymentState::Paid
+                ? esc_html__('Thank you. Your payment has come in and your answers were sent.', 'wp-forms')
+                : esc_html__('Thank you. Your answers were sent. Your payment has not come in yet; some take a few days.', 'wp-forms'));
+        }
+        if ($this->sent !== $id && ($state === PaymentState::Failed || Stored::number($_GET[Payments::CANCELLED] ?? 0) === $id)) {
+            $this->sent = $id;
+            $this->failure = __('You have not paid, so nothing was ordered.', 'wp-forms');
+        }
         if ($form->takesFiles() && self::cutOff()) {
             $this->sent = $id;
             $this->failure = __('Your files are too large together, so nothing was sent. Please send fewer or smaller ones.', 'wp-forms');

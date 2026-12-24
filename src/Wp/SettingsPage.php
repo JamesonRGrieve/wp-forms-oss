@@ -34,6 +34,11 @@ final class SettingsPage
         printf('<p><label>%s <input type="text" class="regular-text" name="site_key" value="%s"></label></p>', esc_html__('Site key', 'wp-forms'), esc_attr($settings->siteKey));
         // The secret itself never goes back to a browser.
         printf('<p><label>%s <input type="password" class="regular-text" name="secret" value="" autocomplete="off" placeholder="%s"></label></p>', esc_html__('Secret key', 'wp-forms'), $settings->secret === '' ? '' : esc_attr__('Saved; empty keeps it', 'wp-forms'));
+        echo '<h2>Stripe</h2><p>' . esc_html__('Takes the payments of forms that ask for one, on its own page. A key that starts with sk_test_ or rk_test_ takes no real money.', 'wp-forms') . '</p>';
+        printf('<p><label>%s <input type="password" class="regular-text" name="stripe_key" value="" autocomplete="off" placeholder="%s"></label></p>', esc_html__('Secret or restricted key', 'wp-forms'), $settings->stripeKey === '' ? '' : esc_attr__('Saved; empty keeps it', 'wp-forms'));
+        if ($settings->stripeKey !== '') {
+            printf('<p><label><input type="checkbox" name="stripe_remove" value="1"> %s</label></p>', esc_html__('Remove the key', 'wp-forms'));
+        }
         echo get_submit_button(), '</form></div>';
     }
 
@@ -44,7 +49,12 @@ final class SettingsPage
             $sent = static fn(string $name): string => trim(Stored::text(wp_unslash($_POST[$name] ?? '')));
             $currency = strtoupper($sent('currency'));
             $secret = $sent('secret') === '' ? $before->secret : $sent('secret');
-            (new Settings(preg_match('/^[A-Z]{3}$/D', $currency) === 1 ? $currency : $before->currency, $sent('site_key'), $sent('site_key') === '' ? '' : $secret))->save();
+            $stripeKey = match (true) {
+                $sent('stripe_remove') === '1' => '',
+                $sent('stripe_key') === '' => $before->stripeKey,
+                default => $sent('stripe_key'),
+            };
+            (new Settings(preg_match('/^[A-Z]{3}$/D', $currency) === 1 ? $currency : $before->currency, $sent('site_key'), $sent('site_key') === '' ? '' : $secret, $stripeKey))->save();
         }
         wp_safe_redirect(admin_url('admin.php?page=' . self::PAGE . '&saved=1')) && exit;
     }

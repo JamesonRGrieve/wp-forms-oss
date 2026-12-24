@@ -55,6 +55,12 @@ final class DraftTest extends TestCase
         self::assertEquals([['id' => 1, 'type' => 'rows', 'columns' => ['Name', 'Age']]], $form['fields']);
     }
 
+    public function testWhoTakesTheMoney(): void
+    {
+        self::assertSame('stripe', self::draft()->of([], ['payment' => 'stripe'])['payment'] ?? '');
+        self::assertSame('stripe', self::draft()->of(['payment' => 'stripe'], [])['payment'] ?? '');
+    }
+
     public function testMovesDeletesAndAdds(): void
     {
         $draft = self::draft();
