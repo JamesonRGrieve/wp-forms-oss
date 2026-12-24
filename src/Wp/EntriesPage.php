@@ -13,7 +13,7 @@ use FormBuilder\Stored;
 final class EntriesPage
 {
     public const DELETE = 'formbuilder_delete';
-    private const PAGE = 'formbuilder';
+    public const PAGE = 'formbuilder';
     private const AT_ONCE = 20;
 
     public static function register(): void
@@ -40,6 +40,7 @@ final class EntriesPage
             printf('<a href="%s" class="nav-tab%s">%s (%s)</a>', esc_url(self::address($id)), $id === $form ? ' nav-tab-active' : '', esc_html($title), esc_html(number_format_i18n(Entries::count($id))));
         }
         echo '</nav>';
+        printf('<p><a class="button" href="%s">%s</a></p>', esc_url(EditorPage::address($form)), esc_html__('Edit this form', 'wp-forms'));
         self::entries($form);
         echo '</div>';
     }

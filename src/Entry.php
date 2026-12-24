@@ -37,8 +37,13 @@ final readonly class Entry
         if ($field->type === FieldType::Consent) {
             return '✓';
         }
+        foreach ($field->choices as $choice) {
+            if (trim($choice->value) === trim($answer)) {
+                return $choice->text;
+            }
+        }
 
-        return array_find($field->choices, static fn(Choice $choice): bool => trim($choice->value) === trim($answer))->text ?? $answer;
+        return $answer;
     }
 
     /** @return array<int, array{label: string, answers: list<string>}> */

@@ -14,5 +14,6 @@ final class Plugin
         add_action('init', Entries::install(...));
         (new Sending())->register();
         EntriesPage::register();
+        EditorPage::register();
     }
 }

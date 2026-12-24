@@ -6,6 +6,7 @@ declare(strict_types=1);
 
 namespace FormBuilder\Wp;
 
+use FormBuilder\Currency;
 use FormBuilder\Form;
 use FormBuilder\Stored;
 
@@ -22,11 +23,39 @@ final class Forms
     /** Only a published form can be shown and sent. */
     public static function find(int $id): ?Form
     {
-        $post = $id > 0 ? get_post($id) : null;
+        return $id > 0 && get_post_status($id) === 'publish' && self::exists($id) ? Form::read(self::stored($id)) : null;
+    }
 
-        return $post instanceof \WP_Post && $post->post_type === self::TYPE && $post->post_status === 'publish'
-            ? Form::read(['title' => $post->post_title] + Stored::list(json_decode($post->post_content, true)))
-            : null;
+    public static function exists(int $id): bool
+    {
+        return $id > 0 && get_post_type($id) === self::TYPE;
+    }
+
+    /** @return array<array-key, mixed> the whole definition, with what this version doesn't know */
+    public static function stored(int $id): array
+    {
+        $post = self::exists($id) ? get_post($id) : null;
+
+        return $post instanceof \WP_Post ? ['title' => $post->post_title] + Stored::list(json_decode($post->post_content, true)) : [];
+    }
+
+    public static function currency(int $id): Currency
+    {
+        return new Currency(Stored::text(apply_filters('formbuilder_currency', 'CAD', $id)));
+    }
+
+    /**
+     * @param array<array-key, mixed> $stored
+     *
+     * @return int its id, 0 when WordPress couldn't store it
+     */
+    public static function save(int $id, string $title, array $stored): int
+    {
+        unset($stored['title']);
+        $status = $id > 0 ? get_post_status($id) : 'publish';
+        // WordPress takes a level of backslashes away, and JSON needs them. It also cleans HTML for people who may not
+        // write all of it, which would break the JSON, so there are no < and & in it.
+        return wp_insert_post(['ID' => $id, 'post_type' => self::TYPE, 'post_status' => $status === false ? 'publish' : $status, 'post_title' => addslashes($title), 'post_content' => addslashes((string) wp_json_encode($stored, JSON_HEX_TAG | JSON_HEX_AMP))]);
     }
 
     /** @return array<int, string> the titles by their id */
@@ -48,7 +77,6 @@ final class Forms
      */
     public static function add(string $title, array $fields, ?array $emails = null): int
     {
-        // WordPress takes a level of backslashes away, and JSON needs them.
-        return wp_insert_post(['post_type' => self::TYPE, 'post_status' => 'publish', 'post_title' => addslashes($title), 'post_content' => addslashes((string) wp_json_encode(['fields' => $fields] + ($emails === null ? [] : ['emails' => $emails])))]);
+        return self::save(0, $title, ['fields' => $fields] + ($emails === null ? [] : ['emails' => $emails]));
     }
 }

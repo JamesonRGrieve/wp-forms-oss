@@ -16,6 +16,8 @@ a working name (operator question #750): no public repo before it is settled. PH
   any script. Uploads, rows and totals aren't printed yet.
 - `Email` is part of a form, `src/Wp/Emails` sends it after the entry is stored. Answers never go to an address a visitor
   typed unless the form says so. `src/Wp/EntriesPage` is the screen where the owner reads the entries.
+- `src/Wp/EditorPage` is where the owner makes forms; `Draft` puts what it sent into the stored form and keeps whatever
+  the editor didn't show. `EditorMarkup` prints it, without any script.
 - `Stored` gives every value that comes from WordPress its type, once, where it comes in.
 - `tests/bootstrap.php` starts a real WordPress on a temporary SQLite database.
 - `tools/ci.sh` — the gate, on a build runner lane or GitHub Actions, never on the desktop. `tools/ratchet.py` and

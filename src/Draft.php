@@ -1,0 +1,163 @@
+<?php
+
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+declare(strict_types=1);
+
+namespace FormBuilder;
+
+/**
+ * What the editor sent, put into the stored form. Whatever the editor doesn't know or didn't show stays as it was, so
+ * that opening a form and saving it never loses anything.
+ */
+final readonly class Draft
+{
+    public function __construct(private Currency $currency) {}
+
+    /** @return array<array-key, mixed> */
+    public function of(mixed $stored, mixed $sent): array
+    {
+        $stored = Stored::list($stored);
+        $sent = Stored::list($sent);
+        $last = Stored::number($stored['last'] ?? 0);
+        $changes = array_map(Stored::list(...), Stored::list($sent['fields'] ?? []));
+        $fields = $places = [];
+        foreach (array_map(Stored::list(...), array_values(Stored::list($stored['fields'] ?? []))) as $at => $field) {
+            $id = Stored::number($field['id'] ?? 0);
+            $last = max($last, $id);
+            $change = $changes[$id] ?? [];
+            if (($change['delete'] ?? '') === '1') {
+                continue;
+            }
+            $place = Stored::text($change['place'] ?? '');
+            $places[] = is_numeric($place) ? (float) $place : (float) $at + 1.0;
+            $fields[] = $this->field($field, $change);
+        }
+        asort($places);
+        $sorted = array_map(static fn(int $at): array => $fields[$at], array_keys($places));
+        $type = FieldType::tryFrom(Stored::text($sent['add'] ?? ''));
+        if ($type !== null) {
+            // The number of a deleted field is never used again: a condition may still point at it.
+            $sorted[] = ['id' => ++$last, 'type' => $type->value];
+        }
+
+        return ['fields' => $sorted, 'last' => $last] + (isset($sent['emails']) ? ['emails' => $this->emails($stored, Stored::list($sent['emails']))] : []) + $stored;
+    }
+
+    /**
+     * One choice on each line: its text, or its text, stored value and price with a | between them. One that belongs to
+     * the text itself has a \ in front.
+     *
+     * @param list<Choice> $choices
+     */
+    public function lines(array $choices): string
+    {
+        $safe = static fn(string $text): string => str_replace('|', '\\|', $text);
+
+        return implode("\n", array_map(fn(Choice $choice): string => $choice->value === $choice->text && $choice->price === 0
+            ? $safe($choice->text)
+            : "{$safe($choice->text)} | {$safe($choice->value)} | {$this->price($choice->price)}", $choices));
+    }
+
+    public function price(int $units): string
+    {
+        return number_format($this->currency->amount($units), $this->currency->decimals, '.', '');
+    }
+
+    /**
+     * @param array<array-key, mixed> $field
+     * @param array<array-key, mixed> $change
+     *
+     * @return array<array-key, mixed>
+     */
+    private function field(array $field, array $change): array
+    {
+        $price = Stored::text($change['price'] ?? '');
+        $units = is_numeric($price) ? $this->currency->smallest((float) $price) : null;
+
+        return array_filter([
+            'label' => self::text($change, 'label'),
+            'formula' => self::text($change, 'formula'),
+            'required' => self::ticked($change, 'required'),
+            'own_price' => self::ticked($change, 'own_price'),
+            'product' => isset($change['product']) ? Stored::number($change['product']) : null,
+            'price' => $units === null ? null : max(0, $units),
+            'choices' => isset($change['choices']) ? $this->choices(Stored::text($change['choices'])) : null,
+            'conditions' => self::conditions($change),
+        ], static fn(mixed $value): bool => $value !== null) + $field;
+    }
+
+    /** @return list<array{text: string, value: string, price: int}> */
+    private function choices(string $lines): array
+    {
+        $choices = [];
+        foreach (array_filter(array_map(trim(...), explode("\n", $lines)), static fn(string $line): bool => $line !== '') as $line) {
+            $parts = array_map(static fn(string $part): string => trim(str_replace('\\|', '|', $part)), preg_split('/(?<!\\\\)\|/', $line) ?: [$line]);
+            $price = $parts[2] ?? '0';
+            // What isn't a price is part of the text, instead of something that is quietly free.
+            [$text, $value, $price] = count($parts) < 4 && is_numeric($price) ? [$parts[0] ?? '', $parts[1] ?? '', $price] : [$line, '', '0'];
+            $choices[] = ['text' => $text, 'value' => $value === '' ? $text : $value, 'price' => max(0, $this->currency->smallest((float) $price) ?? 0)];
+        }
+
+        return $choices;
+    }
+
+    /**
+     * @param array<array-key, mixed> $stored
+     * @param array<array-key, mixed> $sent
+     *
+     * @return list<array<array-key, mixed>>
+     */
+    private function emails(array $stored, array $sent): array
+    {
+        $before = array_map(Stored::list(...), Stored::list($stored['emails'] ?? []));
+        $emails = [];
+        foreach (array_map(Stored::list(...), $sent) as $at => $change) {
+            if (($change['keep'] ?? '1') !== '1' || ($change['delete'] ?? '') === '1') {
+                continue;
+            }
+            $emails[] = array_filter([
+                'to' => self::text($change, 'to'),
+                'to_field' => isset($change['to_field']) ? Stored::number($change['to_field']) : null,
+                'reply_field' => isset($change['reply_field']) ? Stored::number($change['reply_field']) : null,
+                'subject' => self::text($change, 'subject'),
+                'text' => self::text($change, 'text'),
+                'answers' => self::ticked($change, 'answers'),
+                'conditions' => self::conditions($change),
+            ], static fn(mixed $value): bool => $value !== null) + ($before[$at] ?? []);
+        }
+
+        return $emails;
+    }
+
+    /**
+     * @param array<array-key, mixed> $change
+     *
+     * @return ?array{action: string, match: string, rules: list<array{field: int, operator: string, value: string}>}
+     */
+    private static function conditions(array $change): ?array
+    {
+        if (!isset($change['conditions'])) {
+            return null;
+        }
+        $read = Conditions::read($change['conditions']);
+
+        return [
+            'action' => $read->hides ? 'hide' : 'show',
+            'match' => $read->all ? 'all' : 'any',
+            'rules' => array_map(static fn(Rule $rule): array => ['field' => $rule->field, 'operator' => $rule->operator->value, 'value' => $rule->value], $read->rules),
+        ];
+    }
+
+    /** @param array<array-key, mixed> $change */
+    private static function text(array $change, string $name): ?string
+    {
+        return isset($change[$name]) ? trim(str_replace("\r\n", "\n", Stored::text($change[$name]))) : null;
+    }
+
+    /** @param array<array-key, mixed> $change */
+    private static function ticked(array $change, string $name): ?bool
+    {
+        return isset($change[$name]) ? $change[$name] === '1' : null;
+    }
+}

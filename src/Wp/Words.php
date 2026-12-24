@@ -7,10 +7,54 @@ declare(strict_types=1);
 namespace FormBuilder\Wp;
 
 use FormBuilder\Currency;
+use FormBuilder\FieldType;
+use FormBuilder\Operator;
 use FormBuilder\Problem;
 
 final class Words
 {
+    public static function type(FieldType $type): string
+    {
+        return match ($type) {
+            FieldType::Text => __('One line of text', 'wp-forms'),
+            FieldType::Paragraph => __('Several lines of text', 'wp-forms'),
+            FieldType::Email => __('Email address', 'wp-forms'),
+            FieldType::Phone => __('Phone number', 'wp-forms'),
+            FieldType::Website => __('Web address', 'wp-forms'),
+            FieldType::Number => __('Number', 'wp-forms'),
+            FieldType::Date => __('Date', 'wp-forms'),
+            FieldType::Time => __('Time', 'wp-forms'),
+            FieldType::Name => __('Name', 'wp-forms'),
+            FieldType::Address => __('Address', 'wp-forms'),
+            FieldType::Dropdown => __('Choice from a list', 'wp-forms'),
+            FieldType::Radio => __('One of several', 'wp-forms'),
+            FieldType::Checkboxes => __('Any of several', 'wp-forms'),
+            FieldType::Consent => __('Consent', 'wp-forms'),
+            FieldType::Upload => __('File', 'wp-forms'),
+            FieldType::Rows => __('Rows', 'wp-forms'),
+            FieldType::Hidden => __('Hidden', 'wp-forms'),
+            FieldType::Product => __('Product', 'wp-forms'),
+            FieldType::Quantity => __('Quantity of a product', 'wp-forms'),
+            FieldType::Total => __('Total', 'wp-forms'),
+            FieldType::Html => __('Text of your own', 'wp-forms'),
+            FieldType::Section => __('Heading', 'wp-forms'),
+            FieldType::Page => __('New page', 'wp-forms'),
+        };
+    }
+
+    public static function operator(Operator $operator): string
+    {
+        return match ($operator) {
+            Operator::Is => __('is', 'wp-forms'),
+            Operator::IsNot => __('is not', 'wp-forms'),
+            Operator::More => __('is more than', 'wp-forms'),
+            Operator::Less => __('is less than', 'wp-forms'),
+            Operator::Contains => __('contains', 'wp-forms'),
+            Operator::StartsWith => __('starts with', 'wp-forms'),
+            Operator::EndsWith => __('ends with', 'wp-forms'),
+        };
+    }
+
     /** @param int $total in the smallest unit of the currency */
     public static function money(int $total, string $code): string
     {

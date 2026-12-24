@@ -7,7 +7,6 @@ declare(strict_types=1);
 namespace FormBuilder\Wp;
 
 use FormBuilder\Checker;
-use FormBuilder\Currency;
 use FormBuilder\Entry;
 use FormBuilder\Form;
 use FormBuilder\Problem;
@@ -48,7 +47,7 @@ final class Sending
         }
         $this->sent = $id;
         $this->answers = self::answers(wp_unslash($_POST[self::ANSWERS] ?? []));
-        $currency = new Currency(Stored::text(apply_filters('formbuilder_currency', 'CAD', $id)));
+        $currency = Forms::currency($id);
         $visibility = new Visibility($form, $this->answers, $currency);
         $this->problems = (new Checker($form, $visibility))->problems();
         if ($this->problems !== []) {

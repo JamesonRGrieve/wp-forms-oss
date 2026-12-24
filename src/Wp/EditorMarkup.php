@@ -1,0 +1,146 @@
+<?php
+
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+declare(strict_types=1);
+
+namespace FormBuilder\Wp;
+
+use FormBuilder\Conditions;
+use FormBuilder\Draft;
+use FormBuilder\Email;
+use FormBuilder\Field;
+use FormBuilder\FieldType;
+use FormBuilder\Form;
+use FormBuilder\Operator;
+use FormBuilder\Rule;
+
+/** The fields and emails of a form as something its owner can change. It works without any script. */
+final readonly class EditorMarkup
+{
+    public const NAME = 'formbuilder_form';
+    private const CHOOSING = [FieldType::Dropdown, FieldType::Radio, FieldType::Checkboxes];
+
+    public function __construct(private Form $form, private Draft $draft) {}
+
+    public function html(): string
+    {
+        $html = '<h2>' . esc_html__('Fields', 'wp-forms') . '</h2>';
+        $place = 0;
+        foreach ($this->form->fields as $field) {
+            $html .= $this->field($field, ++$place);
+        }
+        $types = [];
+        foreach (FieldType::cases() as $type) {
+            // These aren't printed on a page yet.
+            if (!in_array($type, [FieldType::Upload, FieldType::Rows, FieldType::Total], true)) {
+                $types[$type->value] = Words::type($type);
+            }
+        }
+        $html .= '<p>' . self::choose('[add]', __('Add a field', 'wp-forms'), ['' => '—'] + $types, '') . '</p><h2>' . esc_html__('Emails', 'wp-forms') . '</h2>';
+        foreach ($this->form->emails as $at => $email) {
+            $html .= $this->email($email, $at, self::box("[emails][{$at}][delete]", __('Delete this email', 'wp-forms'), false));
+        }
+        $next = count($this->form->emails);
+
+        return $html . $this->email(new Email(), $next, self::box("[emails][{$next}][keep]", __('Add this email', 'wp-forms'), false));
+    }
+
+    private function field(Field $field, int $place): string
+    {
+        $name = "[fields][{$field->id}]";
+        $chooses = in_array($field->type, self::CHOOSING, true);
+        $sells = $field->type === FieldType::Product;
+        $parts = [
+            $field->type === FieldType::Html ? self::area("{$name}[label]", __('Text', 'wp-forms'), $field->label) : self::line("{$name}[label]", __('Label', 'wp-forms'), $field->label),
+            $field->type->asks() && $field->formula === '' ? self::box("{$name}[required]", __('Has to be filled in', 'wp-forms'), $field->required) : '',
+            $chooses || $sells ? self::area("{$name}[choices]", __('Choices, one on each line. With a price: text | stored value | price', 'wp-forms'), $this->draft->lines($field->choices)) : '',
+            $sells ? self::line("{$name}[price]", __('Price, when there are no choices', 'wp-forms'), $this->draft->price($field->price)) : '',
+            $sells ? self::box("{$name}[own_price]", __('Visitors choose the price', 'wp-forms'), $field->ownPrice) : '',
+            $sells || $field->type === FieldType::Number ? self::line("{$name}[formula]", __('Calculate it, such as {3} * 1.5, where 3 is the number of a field', 'wp-forms'), $field->formula) : '',
+            $chooses || $field->type === FieldType::Quantity ? self::choose("{$name}[product]", __('Belongs to the product', 'wp-forms'), [0 => '—'] + $this->names(static fn(Field $other): bool => $other->type === FieldType::Product), $field->product) : '',
+            self::line("{$name}[place]", __('Place in the form', 'wp-forms'), (string) $place),
+            $this->conditions($name, $field->conditions, $field->id),
+            self::box("{$name}[delete]", __('Delete this field', 'wp-forms'), false),
+        ];
+
+        return sprintf('<details class="postbox"><summary style="padding:1em">%d. %s (%s)</summary><div class="inside">%s</div></details>', $field->id, esc_html(wp_strip_all_tags($field->label)), esc_html(Words::type($field->type)), implode('', array_map(static fn(string $part): string => $part === '' ? '' : "<p>{$part}</p>", $parts)));
+    }
+
+    private function email(Email $email, int $at, string $keep): string
+    {
+        $name = "[emails][{$at}]";
+        $addresses = [0 => '—'] + $this->names(static fn(Field $field): bool => $field->type === FieldType::Email);
+        $parts = [
+            $keep,
+            self::line("{$name}[to]", __('To (empty for the administrator of the site)', 'wp-forms'), $email->to),
+            self::choose("{$name}[to_field]", __('Or to the address in this field', 'wp-forms'), $addresses, $email->toField),
+            self::choose("{$name}[reply_field]", __('Answers go to the address in this field', 'wp-forms'), $addresses, $email->replyField),
+            self::line("{$name}[subject]", __('Subject', 'wp-forms'), $email->subject),
+            self::area("{$name}[text]", __('Text', 'wp-forms'), $email->text),
+            self::box("{$name}[answers]", __('With everything that was filled in', 'wp-forms'), $email->answers),
+            $this->conditions($name, $email->conditions, 0),
+        ];
+
+        return '<div class="postbox"><div class="inside"><p>' . implode('</p><p>', $parts) . '</p></div></div>';
+    }
+
+    /** The rules there are and an empty one to fill in. */
+    private function conditions(string $name, Conditions $conditions, int $own): string
+    {
+        $name .= '[conditions]';
+        $fields = [0 => '—'] + $this->names(static fn(Field $field): bool => $field->type->asks() && $field->id !== $own);
+        $operators = [];
+        foreach (Operator::cases() as $operator) {
+            $operators[$operator->value] = Words::operator($operator);
+        }
+        $html = self::choose("{$name}[action]", __('With these conditions', 'wp-forms'), ['show' => __('use it', 'wp-forms'), 'hide' => __('leave it out', 'wp-forms')], $conditions->hides ? 'hide' : 'show')
+            . self::choose("{$name}[match]", __('when', 'wp-forms'), ['all' => __('all of them hold', 'wp-forms'), 'any' => __('any of them holds', 'wp-forms')], $conditions->all ? 'all' : 'any');
+        foreach ([...$conditions->rules, new Rule(0, Operator::Is, '')] as $at => $rule) {
+            $html .= '<br>' . self::choose("{$name}[rules][{$at}][field]", __('Field', 'wp-forms'), $fields, $rule->field)
+                . self::choose("{$name}[rules][{$at}][operator]", __('compared', 'wp-forms'), $operators, $rule->operator->value)
+                . self::line("{$name}[rules][{$at}][value]", __('with', 'wp-forms'), $rule->value);
+        }
+
+        return $html;
+    }
+
+    /**
+     * @param callable(Field): bool $wanted
+     *
+     * @return array<int, string>
+     */
+    private function names(callable $wanted): array
+    {
+        return array_map(static fn(Field $field): string => "{$field->id}. {$field->label}", array_filter($this->form->fields, $wanted));
+    }
+
+    private static function line(string $name, string $label, string $value): string
+    {
+        return sprintf('<label>%s <input type="text" name="%s" value="%s"></label> ', esc_html($label), esc_attr(self::NAME . $name), esc_attr($value));
+    }
+
+    private static function area(string $name, string $label, string $value): string
+    {
+        // Browsers leave out a line break right after the tag.
+        return sprintf("<label>%s<br><textarea class=\"large-text\" rows=\"5\" name=\"%s\">\n%s</textarea></label>", esc_html($label), esc_attr(self::NAME . $name), esc_textarea($value));
+    }
+
+    /** With a hidden one, because browsers don't send a box that isn't ticked. */
+    private static function box(string $name, string $label, bool $ticked): string
+    {
+        return sprintf('<input type="hidden" name="%1$s" value="0"><label><input type="checkbox" name="%1$s" value="1"%2$s> %3$s</label>', esc_attr(self::NAME . $name), checked($ticked, true, false), esc_html($label));
+    }
+
+    /** @param array<array-key, string> $options */
+    private static function choose(string $name, string $label, array $options, int|string $current): string
+    {
+        $html = '';
+        // Something that isn't there any more stays chosen, so that saving changes nothing by itself.
+        foreach ($options + [$current => (string) $current] as $value => $text) {
+            $html .= sprintf('<option value="%s"%s>%s</option>', esc_attr((string) $value), selected((string) $value, (string) $current, false), esc_html($text));
+        }
+
+        return sprintf('<label>%s <select name="%s">%s</select></label> ', esc_html($label), esc_attr(self::NAME . $name), $html);
+    }
+}
