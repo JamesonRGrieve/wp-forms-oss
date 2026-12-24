@@ -36,6 +36,8 @@ a working name (operator question #750): no public repo before it is settled. PH
   and a sum we can't work out gets a `?` in front so that it charges nothing. `src/Wp/GravityTables` only ever reads.
   `GravityStandIn` answers its shortcode and block once it's off.
 - `src/Secret` encrypts the keys in the settings. They are never printed.
+- `src/admin/editor.ts` moves fields in the editor; all it changes is the number in each field's box. Everything there
+  works without it too.
 - `src/admin/steps.ts` shows a form with pages one step at a time. The server doesn't know about steps.
 - `uninstall.php` removes the settings with the secret key; forms, entries and files stay.
 - `Stored` gives every value that comes from WordPress its type, once, where it comes in.

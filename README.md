@@ -25,7 +25,7 @@ Turnstile needs it.
 
 ## How to use it
 
-1. Go to *Forms → Add a form*. Every time you save, you can add one more field.
+1. Go to *Forms → Add a form*. Add as many fields as you need, save, and then fill them in.
 2. Put the shortcode shown above the form on a page: `[formbuilder id=12]`.
 3. Under *Forms → Settings*, choose the currency and enter the Turnstile keys.
 
@@ -83,7 +83,6 @@ The filter `formbuilder_currency` changes the currency of one form; it gets the 
 - Repeat a payment every month.
 - Pay money back. Do that where it was paid; the entry stays marked as paid.
 - Bring over forms from plugins other than Gravity Forms.
-- Drag fields around: you give each one its place as a number.
 
 ## If you delete the plugin
 

@@ -42,7 +42,7 @@ final class EditorPageTest extends WordPressTestCase
     public function testANewForm(): void
     {
         self::assertStringContainsString('Add a form</h1>', self::shown(0));
-        self::save(0, ['add' => 'email'], 'O\\\'Brien <b>&amp; more</b>');
+        self::save(0, ['add' => ['email']], 'O\\\'Brien <b>&amp; more</b>');
         $id = (int) array_key_first(Forms::titles());
 
         self::assertStringContainsString("form={$id}&result=saved", $this->target);
@@ -73,9 +73,9 @@ final class EditorPageTest extends WordPressTestCase
     public function testNothingIsSavedWithoutTheRightToOrWhenPartIsMissing(): void
     {
         $id = Forms::add('Contact', []);
-        self::save($id, ['add' => 'text'], 'Changed', ['_wpnonce' => 'made up']);
-        self::save($id, ['add' => 'text'], 'Changed', [EditorPage::END => null]);
-        self::save(999999, ['add' => 'text'], 'Changed');
+        self::save($id, ['add' => ['text']], 'Changed', ['_wpnonce' => 'made up']);
+        self::save($id, ['add' => ['text']], 'Changed', [EditorPage::END => null]);
+        self::save(999999, ['add' => ['text']], 'Changed');
 
         self::assertSame([$id => 'Contact'], Forms::titles());
         self::assertStringContainsString('result=failed', $this->target);
@@ -89,7 +89,7 @@ final class EditorPageTest extends WordPressTestCase
     {
         $id = Forms::add('Contact', []);
         wp_update_post(['ID' => $id, 'post_status' => 'draft']);
-        self::save($id, ['add' => 'text'], 'Contact');
+        self::save($id, ['add' => ['text']], 'Contact');
 
         self::assertSame('draft', get_post_status($id));
         self::assertCount(1, Stored::list(Forms::stored($id)['fields']));

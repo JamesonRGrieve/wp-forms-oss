@@ -35,10 +35,12 @@ final readonly class Draft
         }
         asort($places);
         $sorted = array_map(static fn(int $at): array => $fields[$at], array_keys($places));
-        $type = FieldType::tryFrom(Stored::text($sent['add'] ?? ''));
-        if ($type !== null) {
-            // The number of a deleted field is never used again: a condition may still point at it.
-            $sorted[] = ['id' => ++$last, 'type' => $type->value];
+        foreach (Stored::texts(Stored::list($sent['add'] ?? [])) as $added) {
+            $type = FieldType::tryFrom($added);
+            if ($type !== null) {
+                // The number of a deleted field is never used again: a condition may still point at it.
+                $sorted[] = ['id' => ++$last, 'type' => $type->value];
+            }
         }
 
         return ['fields' => $sorted, 'last' => $last] + (isset($sent['emails']) ? ['emails' => self::several($stored['emails'] ?? [], $sent['emails'], self::email(...))] : [])

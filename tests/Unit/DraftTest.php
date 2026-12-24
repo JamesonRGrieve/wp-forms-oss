@@ -88,11 +88,11 @@ final class DraftTest extends TestCase
     public function testMovesDeletesAndAdds(): void
     {
         $draft = self::draft();
-        $form = $draft->of(self::STORED, ['fields' => [1 => ['place' => '2.5'], 2 => ['place' => '2'], 3 => ['delete' => '1']], 'add' => 'date']);
+        $form = $draft->of(self::STORED, ['fields' => [1 => ['place' => '2.5'], 2 => ['place' => '2'], 3 => ['delete' => '1']], 'add' => ['date', '', 'text']]);
 
-        self::assertSame([[2, 1, 4], 4], [array_column(Stored::list($form['fields']), 'id'), $form['last']]);
-        $form = $draft->of($draft->of($form, ['fields' => [4 => ['delete' => '1']]]), ['add' => 'time']);
-        self::assertSame([2, 1, 5], array_column(Stored::list($form['fields']), 'id'));
+        self::assertSame([[2, 1, 4, 5], 5], [array_column(Stored::list($form['fields']), 'id'), $form['last']]);
+        $form = $draft->of($draft->of($form, ['fields' => [4 => ['delete' => '1']]]), ['add' => ['time']]);
+        self::assertSame([2, 1, 5, 6], array_column(Stored::list($form['fields']), 'id'));
     }
 
     public function testEmails(): void

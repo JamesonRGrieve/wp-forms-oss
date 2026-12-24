@@ -178,16 +178,16 @@ final class Sending
             ? new Markup($id, $form, $currency, $this->answers, $this->problems, $this->failure, $siteKey)
             : new Markup($id, $form, $currency, $form->presets(), siteKey: $siteKey);
         if ($markup->follows()) {
-            self::script('formbuilder', 'forms.js');
+            Scripts::add('formbuilder', 'forms.js');
         }
         if ($markup->hasRows()) {
-            self::script('formbuilder-rows', 'rows.js');
+            Scripts::add('formbuilder-rows', 'rows.js');
         }
         if ($markup->hasSteps()) {
-            self::script('formbuilder-steps', 'steps.js');
+            Scripts::add('formbuilder-steps', 'steps.js');
         }
         if ($siteKey !== '') {
-            self::script('formbuilder-human', 'human.js');
+            Scripts::add('formbuilder-human', 'human.js');
         }
 
         return $markup->html();
@@ -204,13 +204,6 @@ final class Sending
         $own = isset($_GET[self::THEN]) ? $form->thanks[Stored::number($_GET[self::THEN])]->text ?? '' : '';
 
         return sprintf('<div class="formbuilder__thanks" id="formbuilder-%d" role="status">%s%s</div>', $id, $own === '' || $both ? '<p>' . esc_html($usual) . '</p>' : '', wp_kses_post(wpautop($own)));
-    }
-
-    /** @param non-empty-string $name */
-    private static function script(string $name, string $file): void
-    {
-        $plugin = dirname(__DIR__, 2);
-        wp_enqueue_script($name, plugins_url("assets/js/{$file}", "{$plugin}/wp-forms.php"), [], (string) filemtime("{$plugin}/assets/js/{$file}"), ['strategy' => 'defer', 'in_footer' => true]);
     }
 
     /** PHP throws everything away when more was sent than it takes, and says nothing. */

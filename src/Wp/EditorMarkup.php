@@ -28,7 +28,7 @@ final readonly class EditorMarkup
 
     public function html(): string
     {
-        $html = '<h2>' . esc_html__('Fields', 'wp-forms') . '</h2>';
+        $html = '<h2>' . esc_html__('Fields', 'wp-forms') . '</h2>' . sprintf('<div data-formbuilder-fields data-up="%s" data-down="%s">', esc_attr__('Move up', 'wp-forms'), esc_attr__('Move down', 'wp-forms'));
         $place = 0;
         foreach ($this->form->fields as $field) {
             $html .= $this->field($field, ++$place);
@@ -37,7 +37,7 @@ final readonly class EditorMarkup
         foreach (FieldType::cases() as $type) {
             $types[$type->value] = Words::type($type);
         }
-        $html .= '<p>' . self::choose('[add]', __('Add a field', 'wp-forms'), ['' => '—'] + $types, '') . '</p><h2>' . esc_html__('Payment', 'wp-forms') . '</h2><p>'
+        $html .= '</div><p data-formbuilder-more="' . esc_attr__('Add another field', 'wp-forms') . '">' . self::choose('[add][]', __('Add a field', 'wp-forms'), ['' => '—'] + $types, '') . '</p><h2>' . esc_html__('Payment', 'wp-forms') . '</h2><p>'
             . self::choose('[payment]', __('The total is', 'wp-forms'), ['' => __('only written down', 'wp-forms'), 'stripe' => __('paid with Stripe', 'wp-forms'), 'paypal' => __('paid with PayPal', 'wp-forms'), 'square' => __('paid with Square', 'wp-forms')], $this->form->payment) . '</p><h2>' . esc_html__('After sending', 'wp-forms') . '</h2><p>' . self::line('[button]', __('Text of the button', 'wp-forms'), $this->form->button) . '</p>' . $this->allThanks() . $this->opening() . '<h2>' . esc_html__('Emails', 'wp-forms') . '</h2>';
         foreach ($this->form->emails as $at => $email) {
             $html .= $this->email($email, $at, self::box("[emails][{$at}][delete]", __('Delete this email', 'wp-forms'), false));
@@ -73,7 +73,7 @@ final readonly class EditorMarkup
             self::box("{$name}[delete]", __('Delete this field', 'wp-forms'), false),
         ];
 
-        return sprintf('<details class="postbox"><summary style="padding:1em">%d. %s (%s)</summary><div class="inside">%s</div></details>', $field->id, esc_html(wp_strip_all_tags($field->label)), esc_html(Words::type($field->type)), implode('', array_map(static fn(string $part): string => $part === '' ? '' : "<p>{$part}</p>", $parts)));
+        return sprintf('<div style="display:flex;align-items:start;gap:0.5em;margin-bottom:0.5em"><details class="postbox" style="flex:1;min-width:0;margin:0"><summary style="padding:1em">%d. %s (%s)</summary><div class="inside">%s</div></details></div>', $field->id, esc_html(wp_strip_all_tags($field->label)), esc_html(Words::type($field->type)), implode('', array_map(static fn(string $part): string => $part === '' ? '' : "<p>{$part}</p>", $parts)));
     }
 
     private function opening(): string

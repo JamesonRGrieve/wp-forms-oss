@@ -36,6 +36,7 @@ final class EditorPage
         $id = Stored::number($_GET['form'] ?? 0);
         $id = Forms::exists($id) ? $id : 0;
         $form = Form::read(Forms::stored($id));
+        Scripts::add('formbuilder-editor', 'editor.js');
         echo '<div class="wrap"><h1>' . ($id === 0 ? esc_html__('Add a form', 'wp-forms') : esc_html__('Edit a form', 'wp-forms')) . '</h1>';
         $result = Stored::text($_GET['result'] ?? '');
         if ($result === 'saved') {
