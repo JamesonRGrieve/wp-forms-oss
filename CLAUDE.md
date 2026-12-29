@@ -46,7 +46,7 @@ rules: SOP *Stack Standards → PHP*.
 - `src/admin/steps.ts` shows a form with pages one step at a time. The server doesn't know about steps.
 - `uninstall.php` removes the settings with the secret key; forms, entries and files stay.
 - `Stored` gives every value that comes from WordPress its type, once, where it comes in.
-- `tests/bootstrap.php` starts a real WordPress on a temporary SQLite database.
+- `tests/bootstrap.php` starts a real WordPress on a temporary SQLite database. The gate runs the tests a second time on MariaDB (`TEST_DB_HOST`).
 - `tools/ci.sh` — the gate, on a build runner lane or GitHub Actions, never on the desktop. `tools/ratchet.py` and
   `tools/test_ratchet.py` are shared, byte-identical; change them in opnsense-alloy first.
 
