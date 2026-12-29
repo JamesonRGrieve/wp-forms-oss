@@ -21,6 +21,7 @@ final readonly class Stripe implements Provider
 
     public function __construct(#[\SensitiveParameter] private string $key) {}
 
+    #[\Override]
     public function start(Purchase $purchase): ?array
     {
         $request = StripeSession::request($purchase);
@@ -31,6 +32,7 @@ final readonly class Stripe implements Provider
         return $reference === '' || !str_starts_with($address, 'https://') ? null : ['reference' => $reference, 'address' => $address];
     }
 
+    #[\Override]
     public function state(string $reference, int $total, Currency $currency): PaymentState
     {
         return StripeSession::state($this->ask('GET', self::SESSIONS . '/' . rawurlencode($reference)), $total, $currency);

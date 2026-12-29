@@ -23,6 +23,7 @@ final readonly class PayPal implements Provider
         $this->host = $test ? 'https://api-m.sandbox.paypal.com' : 'https://api-m.paypal.com';
     }
 
+    #[\Override]
     public function start(Purchase $purchase): ?array
     {
         $request = PayPalOrder::request($purchase);
@@ -33,6 +34,7 @@ final readonly class PayPal implements Provider
         return $reference === '' || !str_starts_with($address, 'https://') ? null : ['reference' => $reference, 'address' => $address];
     }
 
+    #[\Override]
     public function state(string $reference, int $total, Currency $currency): PaymentState
     {
         $path = '/' . rawurlencode($reference);

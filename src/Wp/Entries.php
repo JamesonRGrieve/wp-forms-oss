@@ -56,7 +56,7 @@ final class Entries
             'answers' => (string) wp_json_encode($entry->answers),
             'total' => $entry->total,
             'currency' => $entry->currency,
-            'payment' => $entry->payment->state->value ?? '',
+            'payment' => $entry->payment === null ? '' : $entry->payment->state->value,
             'provider' => $entry->payment->provider ?? '',
             'reference' => $entry->payment->reference ?? '',
             'coupon' => $entry->coupon,

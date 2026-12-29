@@ -26,6 +26,7 @@ final readonly class Square implements Provider
         $this->host = $test ? 'https://connect.squareupsandbox.com' : 'https://connect.squareup.com';
     }
 
+    #[\Override]
     public function start(Purchase $purchase): ?array
     {
         $link = Stored::list($this->ask('POST', self::LINKS, (string) wp_json_encode(SquareLink::request($purchase, $this->location)))['payment_link'] ?? []);
@@ -34,6 +35,7 @@ final readonly class Square implements Provider
         return $id === '' || $order === '' || !str_starts_with($address, 'https://') ? null : ['reference' => "{$order} {$id}", 'address' => $address];
     }
 
+    #[\Override]
     public function state(string $reference, int $total, Currency $currency): PaymentState
     {
         [$id, $link] = explode(' ', $reference, 2) + ['', ''];

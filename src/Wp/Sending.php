@@ -51,9 +51,10 @@ final class Sending
      */
     private function take(): void
     {
-        $this->returned = Payments::returned(Stored::text($_GET[Payments::PAID] ?? ''));
-        if ($this->returned?->payment?->state === PaymentState::Paid && isset($_GET[self::THEN])) {
-            $address = Forms::find($this->returned->form)?->thanks[Stored::number($_GET[self::THEN])]->address ?? '';
+        $returned = Payments::returned(Stored::text($_GET[Payments::PAID] ?? ''));
+        $this->returned = $returned;
+        if ($returned !== null && $returned->payment?->state === PaymentState::Paid && isset($_GET[self::THEN])) {
+            $address = Forms::find($returned->form)?->thanks[Stored::number($_GET[self::THEN])]->address ?? '';
             // The owner of the site chose this address, here and below.
             if ($address !== '') {
                 wp_redirect($address, 303) && exit;
@@ -188,7 +189,8 @@ final class Sending
             return self::thanks($form, $id, __('Thank you. Your answers were sent.', 'wp-forms-oss'), false);
         }
 
-        $state = $this->returned?->form === $id ? $this->returned->payment?->state : null;
+        $returned = $this->returned;
+        $state = $returned !== null && $returned->form === $id ? $returned->payment?->state : null;
         if ($state === PaymentState::Paid || $state === PaymentState::Open) {
             return self::thanks($form, $id, $state === PaymentState::Paid
                 ? __('Thank you. Your payment has come in and your answers were sent.', 'wp-forms-oss')
@@ -268,7 +270,8 @@ final class Sending
     /** @param bool $both whether the usual words stay when the form has its own: they say whether the money came in */
     private static function thanks(Form $form, int $id, string $usual, bool $both): string
     {
-        $own = isset($_GET[self::THEN]) ? $form->thanks[Stored::number($_GET[self::THEN])]->text ?? '' : '';
+        $chosen = isset($_GET[self::THEN]) ? $form->thanks[Stored::number($_GET[self::THEN])] ?? null : null;
+        $own = $chosen === null ? '' : $chosen->text;
 
         return sprintf('<div class="formbuilder__thanks" id="formbuilder-%d" role="status">%s%s</div>', $id, $own === '' || $both ? '<p>' . esc_html($usual) . '</p>' : '', wp_kses_post(wpautop($own)));
     }

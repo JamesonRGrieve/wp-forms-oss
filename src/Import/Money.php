@@ -21,7 +21,7 @@ final class Money
         // The last mark is the decimal one, unless a group of three follows it as in 1,250.
         $most = max(2, $currency->decimals);
         $cents = $currency->decimals > 0 && preg_match("/^(.*)[.,](\\d{1,{$most}})$/Ds", $found[1], $parts) === 1 ? $parts : ['', $found[1], '0'];
-        $units = $currency->smallest((float) (preg_replace('/\D/', '', $cents[1]) . '.' . $cents[2]));
+        $units = $currency->smallest((float) ((string) preg_replace('/\D/', '', $cents[1]) . '.' . $cents[2]));
 
         return $units === null || !str_starts_with($found[0], '-') ? $units : -$units;
     }

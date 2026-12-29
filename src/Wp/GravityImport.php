@@ -123,7 +123,10 @@ final class GravityImport
         $folder = realpath(wp_upload_dir()['basedir'] . '/gravity_forms');
         $inside = explode('/gravity_forms/', (string) parse_url($address, PHP_URL_PATH), 2)[1] ?? '';
         $path = $folder === false || $inside === '' ? false : realpath("{$folder}/" . rawurldecode($inside));
+        if ($folder === false || $path === false) {
+            return '';
+        }
 
-        return $path === false || !is_file($path) || !str_starts_with($path, "{$folder}/") ? '' : Uploads::take($path) ?? '';
+        return is_file($path) && str_starts_with($path, "{$folder}/") ? Uploads::take($path) ?? '' : '';
     }
 }
