@@ -102,6 +102,18 @@ final class GravityImportTest extends WordPressTestCase
         self::assertStringNotContainsString('entries over', self::shown());
     }
 
+    public function testAFileThatIsGone(): void
+    {
+        self::entry(41, ['1' => 'Ann', '3' => wp_upload_dir()['baseurl'] . '/gravity_forms/7-abc/2020/01/gone.pdf']);
+        self::bring(['gravity' => '7']);
+        $form = GravityImport::forms()[7];
+
+        self::bring(['form' => (string) $form]);
+        $entries = Entries::of($form);
+
+        self::assertSame([1, []], [count($entries), $entries[0]->files()], 'the entry comes over without it');
+    }
+
     public function testAPartAtATime(): void
     {
         self::entry(41, ['1' => 'Ann']);
